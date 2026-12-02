@@ -59,7 +59,7 @@ hooks = [
 
 [[repos]]
 repo = "https://github.com/astral-sh/ruff-pre-commit"
-rev = "v0.17.5"
+rev = "v0.17.6"
 hooks = [
   {
     id = "ruff",
@@ -94,7 +94,7 @@ hooks = [
 
 [[repos]]
 repo = "https://github.com/astral-sh/ty-pre-commit"
-rev = "v0.0.104"
+rev = "v1.0.0"
 hooks = [
   { id = "ty", name = "type check with ty" }
 ]
