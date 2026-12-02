@@ -1,4 +1,20 @@
+import importlib
+import sys
+import sysconfig
 import threading
+
+import pytest
+
+
+@pytest.mark.skipif(
+    not sysconfig.get_config_var("Py_GIL_DISABLED"),
+    reason="needs a free-threaded Python",
+)
+def test_import_keeps_the_gil_disabled():
+    importlib.import_module("louis_py.metadata")
+
+    assert sys.version_info >= (3, 13)
+    assert not sys._is_gil_enabled()
 
 
 def test_concurrent_translate_no_deadlock():

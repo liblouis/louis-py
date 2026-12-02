@@ -8,7 +8,7 @@ Use the Linux kernel's coding-assistants trailer format (https://docs.kernel.org
 
 ## Project Overview
 
-louis-py is the Python binding for [louis-rs](https://github.com/liblouis/louis-rs). The crate is `louis-rs`; its Rust library is named `louis`. louis-py is built with PyO3 and maturin as one `abi3-py311` extension, so one wheel per platform serves Python 3.11 and later.
+louis-py is the Python binding for [louis-rs](https://github.com/liblouis/louis-rs). The crate is `louis-rs`; its Rust library is named `louis`. louis-py is built with PyO3 and maturin, with the `abi3-py311` and `abi3t-py315` features. Each platform gets two wheels. The `abi3` wheel serves Python 3.11 and later. The `abi3t` wheel serves Python 3.15 and later, including the free-threaded build.
 
 - The API follows louis-rs's names and shapes. It is not a liblouis compatibility layer. Don't describe it, or choose values, in liblouis terms.
 - louis-rs comes from crates.io as a full-version caret requirement, such as `louis-rs = "0.4.1"`. Never depend on a git `rev`.
@@ -44,7 +44,7 @@ prek run --all-files
 
 Git hooks run through prek (`prek.toml`). Clippy also runs when only `Cargo.toml` or `Cargo.lock` change.
 
-CI (`.github/workflows/python-wheels.yml`) lints and tests. It builds wheels for five platforms and tests each one, and it builds the sdist. A published GitHub Release uploads them to PyPI through trusted publishing, in the `pypi` environment.
+CI (`.github/workflows/python-wheels.yml`) lints and tests. It builds the `abi3` and `abi3t` wheels for each platform and tests them, the `abi3t` wheel on free-threaded Python 3.15. It also builds the sdist. A published GitHub Release uploads them to PyPI through trusted publishing, in the `pypi` environment.
 
 ## Architecture
 

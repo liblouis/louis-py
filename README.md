@@ -3,7 +3,8 @@
 Python bindings for [louis-rs](https://github.com/liblouis/louis-rs), a
 pure-Rust braille translator.
 
-louis-py needs Python 3.11 or newer. Install it from PyPI:
+louis-py needs Python 3.11 or newer. It also runs on the free-threaded build
+of Python 3.15 and newer. Install it from PyPI:
 
 ```
 pip install louis-py

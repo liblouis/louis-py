@@ -18,6 +18,8 @@ Each release names the louis-rs version it is built on.
 - `Query` and `Index.find` take a mapping of keys to values, such as a dict.
 - `louis_py.metadata.QueryPairs` is the type of the pairs that `Query` and
   `Index.find` take.
+- Wheels for the free-threaded build of Python 3.15 and later. They use the
+  `abi3t` stable ABI.
 
 ## [0.1.0] - 2026-11-26
 
