@@ -59,10 +59,11 @@ class Translator:
         """Compile ``tables`` for translating in ``direction``.
 
         :param search_path: Directories searched, in order, for each table name
-            and every ``include``. ``None`` reads ``LOUIS_TABLE_PATH`` (``.``
-            when unset). Nothing else is searched: a table's own directory only
-            when listed, and an absolute table name resolves against any
-            non-empty search path.
+            and every ``include``. ``None`` reads ``LOUIS_TABLE_PATH``. When
+            that is unset, the tables of louis-tables are searched if it is
+            installed, otherwise ``.``. Nothing else is searched: a table's own
+            directory only when listed, and an absolute table name resolves
+            against any non-empty search path.
         :param braille_encoding: Read and write braille in this encoding.
             ``None`` means Unicode braille. A display table in ``tables`` is
             ignored, unlike in liblouis.

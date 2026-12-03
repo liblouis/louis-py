@@ -29,6 +29,9 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.optional-dependencies]
+tables = ["louis-tables"]
+
 [dependency-groups]
 dev = ["louis-tables", "pytest", "ruff", "ty"]
 

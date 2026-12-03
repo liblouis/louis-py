@@ -1,4 +1,6 @@
+import sys
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -50,4 +52,28 @@ def test_absolute_table_resolves_against_unrelated_search_path():
     from louis_py import Translator
 
     t = Translator([str(TABLES / "mini.ctb")], search_path=[str(BOGUS)])
+    assert t.translate("abc") == "⠁⠃⠉"
+
+
+def louis_tables(path):
+    """A stand-in for the louis_tables module, with its tables in ``path``."""
+    module = ModuleType("louis_tables")
+    module.PATH = path  # ty: ignore[missing-attribute]
+    return module
+
+
+def test_louis_tables_without_table_path_variable(monkeypatch):
+    from louis_py import Translator
+
+    monkeypatch.delenv("LOUIS_TABLE_PATH")
+    monkeypatch.setitem(sys.modules, "louis_tables", louis_tables(TABLES))
+    t = Translator(["mini.ctb"])
+    assert t.translate("abc") == "⠁⠃⠉"
+
+
+def test_table_path_variable_before_louis_tables(monkeypatch):
+    from louis_py import Translator
+
+    monkeypatch.setitem(sys.modules, "louis_tables", louis_tables(BOGUS))
+    t = Translator(["mini.ctb"])
     assert t.translate("abc") == "⠁⠃⠉"

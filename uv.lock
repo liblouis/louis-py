@@ -30,6 +30,11 @@ wheels = [
 name = "louis-py"
 source = { editable = "." }
 
+[package.optional-dependencies]
+tables = [
+    { name = "louis-tables" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "louis-tables" },
@@ -39,6 +44,8 @@ dev = [
 ]
 
 [package.metadata]
+requires-dist = [{ name = "louis-tables", marker = "extra == 'tables'", editable = "louis-tables" }]
+provides-extras = ["tables"]
 
 [package.metadata.requires-dev]
 dev = [

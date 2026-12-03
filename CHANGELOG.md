@@ -20,6 +20,11 @@ Each release names the louis-rs version it is built on.
   `Index.find` take.
 - Wheels for the free-threaded build of Python 3.15 and later. They use the
   `abi3t` stable ABI.
+- The `tables` extra installs louis-tables, the tables of liblouis as a Python
+  package.
+- Without `search_path=` or `LOUIS_TABLE_PATH`, louis-py looks for tables in
+  louis-tables when it is installed. Otherwise it still looks in the current
+  directory.
 
 ## [0.1.0] - 2026-11-26
 

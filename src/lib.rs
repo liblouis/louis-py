@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 
 use pyo3::create_exception;
 use pyo3::exceptions::{
-    PyBaseException, PyException, PyNotImplementedError, PyTypeError, PyValueError,
+    PyBaseException, PyException, PyImportError, PyNotImplementedError, PyTypeError, PyValueError,
 };
 use pyo3::intern;
 use pyo3::prelude::*;
@@ -305,8 +305,29 @@ impl TranslationResult {
 }
 
 /// `search_path`, or the directories in `LOUIS_TABLE_PATH` when it is `None`.
-fn search_path_or_table_path(search_path: Option<Vec<PathBuf>>) -> Vec<PathBuf> {
-    search_path.unwrap_or_else(|| SearchPath::new_or("LOUIS_TABLE_PATH", ".").into())
+/// When that is unset too, the tables of louis-tables if it is installed,
+/// otherwise the current directory.
+fn search_path_or_table_path(
+    py: Python<'_>,
+    search_path: Option<Vec<PathBuf>>,
+) -> PyResult<Vec<PathBuf>> {
+    if let Some(search_path) = search_path {
+        return Ok(search_path);
+    }
+    if let Ok(table_path) = SearchPath::new("LOUIS_TABLE_PATH") {
+        return Ok(table_path.into());
+    }
+    let default = louis_tables_path(py)?.unwrap_or_else(|| PathBuf::from("."));
+    Ok(vec![default])
+}
+
+/// The `PATH` of `louis_tables`, or `None` when it cannot be imported.
+fn louis_tables_path(py: Python<'_>) -> PyResult<Option<PathBuf>> {
+    match py.import("louis_tables") {
+        Ok(module) => Ok(Some(module.getattr("PATH")?.extract()?)),
+        Err(err) if err.is_instance_of::<PyImportError>(py) => Ok(None),
+        Err(err) => Err(err),
+    }
 }
 
 /// Which characters stand for the braille cells, such as ASCII braille,
@@ -325,7 +346,7 @@ impl BrailleEncoding {
     #[new]
     #[pyo3(signature = (table, *, search_path = None))]
     fn new(py: Python<'_>, table: PathBuf, search_path: Option<Vec<PathBuf>>) -> PyResult<Self> {
-        let search_path = search_path_or_table_path(search_path);
+        let search_path = search_path_or_table_path(py, search_path)?;
         let inner = py
             .detach(|| louis::BrailleEncoding::with_search_path(&table, search_path))
             .map_err(to_pyerr)?;
@@ -364,12 +385,13 @@ pub struct Translator {
 impl Translator {
     /// Compile `tables`, looking each name and every `include` up in
     /// `search_path` when given, otherwise in `LOUIS_TABLE_PATH` (split on the
-    /// platform separator, `.` when unset). Names are joined onto each entry in
-    /// order and the first existing file wins; nothing is added to the list, so
-    /// a table's own directory is searched only when listed and an absolute
-    /// table name resolves against any non-empty search path. Braille is read
-    /// and written in `braille_encoding` when given, otherwise as Unicode
-    /// braille.
+    /// platform separator). When that is unset, it looks in the tables of
+    /// louis-tables if it is installed, otherwise in `.`. Names are joined onto
+    /// each entry in order and the first existing file wins; nothing is added
+    /// to the list, so a table's own directory is searched only when listed
+    /// and an absolute table name resolves against any non-empty search path.
+    /// Braille is read and written in `braille_encoding` when given, otherwise
+    /// as Unicode braille.
     #[new]
     #[pyo3(signature = (
         tables,
@@ -387,7 +409,7 @@ impl Translator {
     ) -> PyResult<Self> {
         let Direction(dir) = direction;
         let encoding = braille_encoding.as_ref().map(|e| &e.get().inner);
-        let search_path = search_path_or_table_path(search_path);
+        let search_path = search_path_or_table_path(py, search_path)?;
         let inner = py
             .detach(|| {
                 louis::Translator::with_search_path(&tables, dir, search_path)
@@ -538,7 +560,7 @@ impl Index {
     #[new]
     #[pyo3(signature = (*, search_path = None))]
     fn new(py: Python<'_>, search_path: Option<Vec<PathBuf>>) -> PyResult<Self> {
-        let search_path = search_path_or_table_path(search_path);
+        let search_path = search_path_or_table_path(py, search_path)?;
         let inner = py
             .detach(|| louis::metadata::Index::with_search_path(search_path))
             .map_err(to_metadata_pyerr)?;

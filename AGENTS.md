@@ -73,6 +73,7 @@ louis-tables ships the liblouis tables as package data. Its import name is `loui
 - The tables are not in git. `.gitignore` ignores everything in `louis-tables/src/louis_tables` except `__init__.py`. uv_build still puts them in the wheel and the sdist.
 - `copy_tables.py` copies the tables from the `tables` folder of a liblouis checkout. It takes the names in `table_files` of that folder's `Makefile.am`, without the `hyph_*.dic` hyphenation dictionaries. A name that only has a `.in` file is generated with `m4 -G`, so `m4` must be on the `PATH`.
 - `Cargo.toml` excludes `/louis-tables`, so louis-py's sdist leaves it out.
+- louis-py's `tables` extra installs louis-tables. Without `search_path=` or `LOUIS_TABLE_PATH`, `search_path_or_table_path` in `src/lib.rs` imports `louis_tables` and uses its `PATH`. When the import fails, it uses the current directory. The workspace installs the real `louis_tables`, so tests of that fallback put a stand-in or `None` in `sys.modules`.
 - The version in its `pyproject.toml` and `__version__` in its `__init__.py` stay `0.0.0`. A manual CI run sets both from the liblouis tag.
 
 ```bash
