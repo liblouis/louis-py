@@ -30,12 +30,18 @@ classifiers = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff", "ty"]
+dev = ["louis-tables", "pytest", "ruff", "ty"]
 
 [tool.maturin]
 module-name = "louis_py._louis_py"
 python-source = "python"
 features = ["pyo3/extension-module"]
+
+[tool.uv.workspace]
+members = ["louis-tables"]
+
+[tool.uv.sources]
+louis-tables = { workspace = true }
 
 [tool.uv]
 cache-keys = [
