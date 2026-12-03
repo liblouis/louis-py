@@ -1,0 +1,59 @@
+name: louis-tables
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The liblouis tag to take the tables from, such as v3.40.0
+        required: true
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check out liblouis
+        uses: actions/checkout@v7
+        with:
+          repository: liblouis/liblouis
+          ref: ${{ inputs.tag }}
+          path: liblouis
+      - uses: astral-sh/setup-uv@v10.4.1
+      - name: Copy the tables
+        run: uv run louis-tables/copy_tables.py liblouis/tables louis-tables/src/louis_tables
+      - name: Set the version from the tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          uv version --package louis-tables --frozen "${TAG#v}"
+          sed -i "s/^__version__ = .*/__version__ = \"${TAG#v}\"/" louis-tables/src/louis_tables/__init__.py
+      - name: Build
+        run: uv build --package louis-tables
+      - name: Test the wheel
+        run: uv run --isolated --no-project --with pytest --with louis-py --with dist/*.whl pytest louis-tables/tests -v
+      - uses: actions/upload-artifact@v7
+        with:
+          name: louis-tables
+          path: dist
+
+  publish:
+    # Publish to PyPI via trusted publishing, in the pypi environment.
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: louis-tables
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist

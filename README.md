@@ -16,9 +16,16 @@ Or add it to an uv-managed project:
 uv add louis-py
 ```
 
-louis-py comes without tables. Point `LOUIS_TABLE_PATH` at a set of tables,
-such as the `tables` directory of [liblouis](https://github.com/liblouis/liblouis),
-and translate something:
+louis-py comes without tables. The `tables` extra installs louis-tables, which
+holds the tables of [liblouis](https://github.com/liblouis/liblouis):
+
+```
+pip install "louis-py[tables]"
+```
+
+louis-py then finds the tables by itself. You can also point
+`LOUIS_TABLE_PATH` at a set of tables, such as the `tables` directory of
+liblouis. Then translate something:
 
 ```python
 from louis_py import Translator, Direction
@@ -61,7 +68,8 @@ t.translate_with_options("Hello", emphasis=[EmphasisSpan("bold", 0, 5)])
 
 louis-py looks up table names and their `include` lines in the directories
 given as `search_path=`, in order. Without `search_path=`, it uses
-`LOUIS_TABLE_PATH`. Nothing else is searched, so a host that manages its own
+`LOUIS_TABLE_PATH`, and without that the tables of louis-tables when it is
+installed. Nothing else is searched, so a host that manages its own
 table directories lists them all:
 
 ```python
@@ -149,7 +157,8 @@ liblouis raises `RuntimeError`. Both derive from `LouisError`, so
 
 `LOUIS_TABLEPATH` separates its directories with commas. `LOUIS_TABLE_PATH`
 separates them like `PATH`. Without `LOUIS_TABLE_PATH` or `search_path=`,
-louis-py looks for tables in the current directory.
+louis-py looks for tables in louis-tables when it is installed, otherwise in
+the current directory.
 
 louis-py has no counterpart for:
 

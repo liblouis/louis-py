@@ -2,6 +2,12 @@ version = 1
 revision = 5
 requires-python = ">=3.11"
 
+[manifest]
+members = [
+    "louis-py",
+    "louis-tables",
+]
+
 [[package]]
 name = "colorama"
 version = "0.4.6"
@@ -24,21 +30,35 @@ wheels = [
 name = "louis-py"
 source = { editable = "." }
 
+[package.optional-dependencies]
+tables = [
+    { name = "louis-tables" },
+]
+
 [package.dev-dependencies]
 dev = [
+    { name = "louis-tables" },
     { name = "pytest" },
     { name = "ruff" },
     { name = "ty" },
 ]
 
 [package.metadata]
+requires-dist = [{ name = "louis-tables", marker = "extra == 'tables'", editable = "louis-tables" }]
+provides-extras = ["tables"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "louis-tables", editable = "louis-tables" },
     { name = "pytest" },
     { name = "ruff" },
     { name = "ty" },
 ]
+
+[[package]]
+name = "louis-tables"
+version = "0.0.0"
+source = { editable = "louis-tables" }
 
 [[package]]
 name = "packaging"

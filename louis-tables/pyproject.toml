@@ -1,0 +1,12 @@
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "louis-tables"
+version = "0.0.0"
+description = "The liblouis braille tables"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "LGPL-2.1-or-later"
+license-files = ["LICENSE"]

@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -20,10 +21,13 @@ def test_semicolon_separated_table_path(monkeypatch):
     assert t.translate("abc") == "⠁⠃⠉"
 
 
-def test_unset_table_path_searches_the_working_directory(monkeypatch):
+def test_unset_table_path_without_louis_tables_searches_the_working_directory(
+    monkeypatch,
+):
     from louis_py import BrailleEncoding, Translator
 
     monkeypatch.delenv("LOUIS_TABLE_PATH")
+    monkeypatch.setitem(sys.modules, "louis_tables", None)
     monkeypatch.chdir(Path(__file__).parent / "tables")
     assert Translator(["mini.ctb"]).translate("abc") == "⠁⠃⠉"
     BrailleEncoding("mini.dis")

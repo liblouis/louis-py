@@ -14,6 +14,8 @@ louis-py is the Python binding for [louis-rs](https://github.com/liblouis/louis-
 - louis-rs comes from crates.io as a full-version caret requirement, such as `louis-rs = "0.4.1"`. Never depend on a git `rev`.
 - Each release in `CHANGELOG.md` names the louis-rs version it is built on.
 
+The repository also holds a second package, louis-tables, in `louis-tables/`. See [louis-tables](#louis-tables).
+
 ## Building and Testing
 
 ```bash
@@ -61,6 +63,28 @@ CI (`.github/workflows/python-wheels.yml`) lints and tests. It builds the `abi3`
 - louis-rs marks its error enums `#[non_exhaustive]`, so a match on them needs a catch-all arm. `clippy::wildcard_enum_match_arm` is denied in `Cargo.toml`, so every known variant must be mapped explicitly. A louis-rs update that adds a variant fails clippy. The catch-all arm returns `unmapped()`, a `NotImplementedError`.
 - Translation and table loading run in `py.detach`, without the GIL.
 - `pyo3_log` forwards louis-rs's `log` warnings to Python's `logging`, under the `louis` logger.
+
+## louis-tables
+
+louis-tables ships the liblouis tables as package data. Its import name is `louis_tables`. `louis_tables.PATH` is the folder that holds the tables.
+
+- It is a member of a uv workspace with louis-py as its root. One `uv.lock` and one venv serve both. louis-py's `dev` group installs it editable.
+- Its build backend is `uv_build`.
+- The tables are not in git. `.gitignore` ignores everything in `louis-tables/src/louis_tables` except `__init__.py`. uv_build still puts them in the wheel and the sdist.
+- `copy_tables.py` copies the tables from the `tables` folder of a liblouis checkout. It takes the names in `table_files` of that folder's `Makefile.am`, without the `hyph_*.dic` hyphenation dictionaries. A name that only has a `.in` file is generated with `m4 -G`, so `m4` must be on the `PATH`.
+- `Cargo.toml` excludes `/louis-tables`, so louis-py's sdist leaves it out.
+- louis-py's `tables` extra installs louis-tables. Without `search_path=` or `LOUIS_TABLE_PATH`, `search_path_or_table_path` in `src/lib.rs` imports `louis_tables` and uses its `PATH`. When the import fails, it uses the current directory. The workspace installs the real `louis_tables`, so tests of that fallback put a stand-in or `None` in `sys.modules`.
+- The version in its `pyproject.toml` and `__version__` in its `__init__.py` stay `0.0.0`. A manual CI run sets both from the liblouis tag.
+
+```bash
+# Copy the tables, then run the louis-tables tests
+uv run louis-tables/copy_tables.py path/to/liblouis/tables louis-tables/src/louis_tables
+uv run pytest louis-tables/tests
+```
+
+The pytest git hook runs only `tests`, so it needs no copied tables.
+
+CI (`.github/workflows/louis-tables.yml`) copies the tables from liblouis master on a push to main and on pull requests. It builds the wheel and the sdist, and tests the wheel with louis-py from PyPI. A manual run takes a liblouis tag, such as `v3.40.0`. It sets the version from the tag and publishes to PyPI through trusted publishing, in the `pypi` environment.
 
 ## Changelog
 
