@@ -13,6 +13,8 @@ Each release names the louis-rs version it is built on.
 
 ## [Unreleased] - ReleaseDate
 
+This release is built on louis-rs 0.4.3.
+
 ### Added
 
 - `Query` and `Index.find` take a mapping of keys to values, such as a dict.
@@ -21,6 +23,18 @@ Each release names the louis-rs version it is built on.
 - Wheels for the free-threaded build of Python 3.15 and later. They use the
   `abi3t` stable ABI.
 - `TranslationResult`s with equal fields are equal and have the same hash.
+- `CompileErrorKind.CLASS_NOT_DEFINED`, for a `%name` in the test of a
+  `context`, `correct` or pass rule when the tables define no class or swap
+  called `name`. `TableCompileError.class_` holds the name.
+- The constant `EmphasisSpan.COMPUTER_BRAILLE`, the class name of a span
+  translated in computer braille.
+- `BrailleEncoding.encoder` is an `Encoder`, built on first access.
+  `Encoder.encode` converts Unicode braille to the encoding.
+
+### Changed
+
+- `Translator.emphasis_classes` ends with `EmphasisSpan.COMPUTER_BRAILLE`,
+  which needs no `emphclass`.
 
 ## [0.1.0] - 2026-11-26
 

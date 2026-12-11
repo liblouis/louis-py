@@ -46,6 +46,18 @@ class BrailleEncoding:
 
     @staticmethod
     def from_table_source(table: str) -> BrailleEncoding: ...
+    @property
+    def encoder(self) -> Encoder:
+        """The encoding compiled for writing braille, to ``Encoder.encode``
+        Unicode braille with. Built on first access."""
+
+class Encoder:
+    """A ``BrailleEncoding`` compiled for writing braille, from
+    ``BrailleEncoding.encoder``."""
+
+    def encode(self, braille: str) -> str:
+        """``braille``, Unicode braille, in this encoding. A cell without a
+        ``display`` rule, and any other character, stays as it is."""
 
 class Translator:
     def __init__(
@@ -77,8 +89,9 @@ class Translator:
     ) -> Translator: ...
     @property
     def emphasis_classes(self) -> list[str]:
-        """The emphasis classes the tables declare with ``emphclass``, in the
-        order they declare them: the class names emphasis spans can use."""
+        """The class names emphasis spans can use: those the tables declare
+        with ``emphclass``, in the order they declare them, then
+        ``EmphasisSpan.COMPUTER_BRAILLE``, which needs no declaration."""
 
     def translate(self, text: str) -> str: ...
     def translate_with_options(
@@ -94,7 +107,7 @@ class Translator:
 
         :param mode: The translation modes. No modes by default.
         :param emphasis: ``(class, start, end)`` spans over the input, such as
-            ``EmphasisSpan``. Classes the tables do not declare are ignored.
+            ``EmphasisSpan``. Classes not in ``emphasis_classes`` are ignored.
         """
 
 class Query:
@@ -171,6 +184,9 @@ class TableCompileError(LouisError):
 
     swap_class: str | None
     """The undefined swap class a rule refers to."""
+
+    class_: str | None
+    """The undefined class or swap that a ``%name`` test names."""
 
 __version__: str
 

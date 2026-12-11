@@ -12,6 +12,7 @@ def test_import_and_version():
     "name",
     [
         "BrailleEncoding",
+        "Encoder",
         "LouisError",
         "TableCompileError",
         "TableParseError",

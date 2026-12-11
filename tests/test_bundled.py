@@ -38,7 +38,7 @@ logging.getLogger("louis").addHandler(handler)
 
 def use():
     louis_py = importlib.import_module("host.louis_py")
-    table ="space \\\\s 0\\nlowercase a 1\\nlowercase b 3456\\nnumsign 3456\\n"
+    table ="space \\\\s 0\\nlowercase a 1\\nlowercase b 6\\ncapsletter 6\\n"
     t = louis_py.Translator.from_table_source(table, louis_py.Direction.BACKWARD)
     mode = louis_py.TranslationMode.NO_UNDEFINED
     print(t.translate_with_options("\\u2801", mode=mode).output)

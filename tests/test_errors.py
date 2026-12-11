@@ -221,7 +221,7 @@ def test_base_character_not_defined_in_table_source():
     assert exc.line == 1
     assert exc.kind is CompileErrorKind.BASE_CHARACTER_NOT_DEFINED
     assert (exc.base, exc.derived) == ("a", "A")
-    assert (exc.character, exc.swap_class) == (None, None)
+    assert (exc.character, exc.swap_class, exc.class_) == (None, None, None)
 
 
 def test_implicit_character_not_defined():
@@ -230,7 +230,7 @@ def test_implicit_character_not_defined():
     exc = compile_error("letter a 1\nalways b =\n")
     assert exc.kind is CompileErrorKind.IMPLICIT_CHARACTER_NOT_DEFINED
     assert exc.character == "b"
-    assert (exc.base, exc.derived, exc.swap_class) == (None, None, None)
+    assert (exc.base, exc.derived, exc.swap_class, exc.class_) == (None,) * 4
     assert exc.line == 2
 
 
@@ -240,5 +240,17 @@ def test_swap_class_not_defined():
     exc = compile_error('letter a 1\ncontext "a" %foo\n')
     assert exc.kind is CompileErrorKind.SWAP_CLASS_NOT_DEFINED
     assert exc.swap_class == "foo"
-    assert (exc.base, exc.derived, exc.character) == (None, None, None)
+    assert (exc.base, exc.derived, exc.character, exc.class_) == (None,) * 4
     assert exc.line == 2
+
+
+def test_class_not_defined():
+    from louis_py import CompileErrorKind
+
+    exc = compile_error(
+        'letter a 1\nletter b 12\nletter c 14\nnoback correct "a"[%typo]"c" "b"\n',
+    )
+    assert exc.kind is CompileErrorKind.CLASS_NOT_DEFINED
+    assert exc.class_ == "typo"
+    assert (exc.base, exc.derived, exc.character, exc.swap_class) == (None,) * 4
+    assert exc.line == 4

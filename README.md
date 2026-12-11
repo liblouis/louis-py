@@ -50,12 +50,14 @@ r = t.translate_with_options(
 
 Emphasis goes in as `(class, start, end)` spans over the input.
 Back-translation returns the emphasis its braille indicates in the same form.
-`t.emphasis_classes` lists the class names the tables declare:
+`t.emphasis_classes` lists the class names the tables declare with
+`emphclass`. It ends with `EmphasisSpan.COMPUTER_BRAILLE`, which every
+translator has. A span of that class is translated in computer braille:
 
 ```python
 from louis_py import EmphasisSpan
 
-t.emphasis_classes  # e.g. ["italic", "underline", "bold"]
+t.emphasis_classes  # e.g. ["italic", "underline", "bold", "computer_braille"]
 t.translate_with_options("Hello", emphasis=[EmphasisSpan("bold", 0, 5)])
 ```
 
@@ -78,6 +80,13 @@ from louis_py import BrailleEncoding
 brf = BrailleEncoding("en-us-brf.dis")
 t = Translator(["en-us-g2.ctb"], braille_encoding=brf)
 t.translate("the")  # "!"
+```
+
+To convert Unicode braille you changed after translation, such as laid-out
+pages, use the encoding's `encoder`:
+
+```python
+brf.encoder.encode("⠮")  # "!"
 ```
 
 `louis_py.metadata` finds tables by the `#+key: value` metadata they carry. An
@@ -136,7 +145,8 @@ Each liblouis mode except `dotsIO` and `ucBrl` has a `TranslationMode` member,
 such as `COMPBRL_AT_CURSOR` for `compbrlAtCursor`. Combine members with `|`.
 
 A typeform has a bit per emphasis class. `emph_1` is the first class in
-`t.emphasis_classes`, `emph_2` the second, and so on.
+`t.emphasis_classes`, `emph_2` the second, and so on. `computer_braille` is
+the last.
 
 `Index().find` returns the paths of the tables that carry every pair of the
 query, sorted by path. `find` also takes a string, such as `"language:de"`.

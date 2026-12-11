@@ -1,7 +1,7 @@
 """Position maps are indexed per character, which matches Python string
 indexing."""
 
-NUMBER_TABLE = "space \\s 0\nletter a 1\nlitdigit 4 145\nlitdigit 2 12\nnumsign 3456\n"
+NUMBER_TABLE = "space \\s 0\nletter a 1\ndigit 4 145\ndigit 2 12\nnumsign 3456\n"
 CAPS_TABLE = "lowercase h 125\nlowercase i 24\nbase uppercase H h\ncapsletter 6\n"
 EMOJI = chr(0x1F600)
 

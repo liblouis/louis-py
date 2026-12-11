@@ -8,6 +8,7 @@ use pyo3::exceptions::{
 };
 use pyo3::intern;
 use pyo3::prelude::*;
+use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyDict, PyMapping, PyString, PyTuple};
 use search_path::SearchPath;
 
@@ -113,7 +114,7 @@ fn set_compile_error_kind(
 ) -> PyResult<()> {
     use louis::CompileErrorKind::*;
     let py = exc.py();
-    for attribute in ["character", "base", "derived", "swap_class"] {
+    for attribute in ["character", "base", "derived", "swap_class", "class_"] {
         exc.setattr(attribute, py.None())?;
     }
     let member = match kind {
@@ -129,6 +130,10 @@ fn set_compile_error_kind(
         SwapClassNotDefined(swap_class) => {
             exc.setattr("swap_class", swap_class)?;
             "SWAP_CLASS_NOT_DEFINED"
+        }
+        ClassNotDefined(class) => {
+            exc.setattr("class_", class)?;
+            "CLASS_NOT_DEFINED"
         }
         _ => return Err(unmapped(kind)),
     };
@@ -335,6 +340,7 @@ fn search_path_or_table_path(search_path: Option<Vec<PathBuf>>) -> Vec<PathBuf> 
 #[pyclass(frozen, module = "louis_py")]
 pub struct BrailleEncoding {
     inner: louis::BrailleEncoding,
+    encoder: PyOnceLock<Py<Encoder>>,
 }
 
 #[pymethods]
@@ -349,7 +355,10 @@ impl BrailleEncoding {
         let inner = py
             .detach(|| louis::BrailleEncoding::with_search_path(&table, search_path))
             .map_err(to_pyerr)?;
-        Ok(Self { inner })
+        Ok(Self {
+            inner,
+            encoder: PyOnceLock::new(),
+        })
     }
 
     /// Build an encoding from raw display table source text. Does not resolve
@@ -359,7 +368,42 @@ impl BrailleEncoding {
         let inner = py
             .detach(|| louis::BrailleEncoding::from_table_source(table))
             .map_err(to_pyerr)?;
-        Ok(Self { inner })
+        Ok(Self {
+            inner,
+            encoder: PyOnceLock::new(),
+        })
+    }
+
+    /// The encoding compiled for writing braille, to `Encoder.encode`
+    /// Unicode braille with. Built on first access.
+    #[getter]
+    fn encoder(&self, py: Python<'_>) -> PyResult<Py<Encoder>> {
+        self.encoder
+            .get_or_try_init(py, || {
+                Py::new(
+                    py,
+                    Encoder {
+                        inner: self.inner.encoder(),
+                    },
+                )
+            })
+            .map(|encoder| encoder.clone_ref(py))
+    }
+}
+
+/// A `BrailleEncoding` compiled for writing braille, from
+/// `BrailleEncoding.encoder`. Immutable and safe to share across threads.
+#[pyclass(frozen, module = "louis_py")]
+pub struct Encoder {
+    inner: louis::Encoder,
+}
+
+#[pymethods]
+impl Encoder {
+    /// `braille`, Unicode braille, in this encoding. A cell without a
+    /// `display` rule, and any other character, stays as it is.
+    fn encode(&self, py: Python<'_>, braille: &str) -> String {
+        py.detach(|| self.inner.encode(braille))
     }
 }
 
@@ -438,9 +482,9 @@ impl Translator {
         Ok(Self { inner })
     }
 
-    /// The emphasis classes the tables declare with `emphclass`, such as
-    /// `italic` or `bold`, in the order they declare them: the class names
-    /// emphasis spans can use.
+    /// The class names emphasis spans can use: those the tables declare with
+    /// `emphclass`, such as `italic` or `bold`, in the order they declare
+    /// them, then `EmphasisSpan.COMPUTER_BRAILLE`, which needs no declaration.
     #[getter]
     fn emphasis_classes(&self) -> Vec<String> {
         self.inner
@@ -587,6 +631,7 @@ fn _louis_py(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("LOUIS_RS_VERSION", louis::VERSION)?;
     let types = [
         py.get_type::<BrailleEncoding>(),
+        py.get_type::<Encoder>(),
         py.get_type::<Translator>(),
         py.get_type::<TranslationResult>(),
         py.get_type::<LouisError>(),

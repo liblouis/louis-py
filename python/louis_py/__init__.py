@@ -8,6 +8,7 @@ from typing import NamedTuple
 from ._louis_py import (
     LOUIS_RS_VERSION,
     BrailleEncoding,
+    Encoder,
     LouisError,
     TableCompileError,
     TableParseError,
@@ -57,6 +58,10 @@ class EmphasisSpan(NamedTuple):
 
     end: int
     """The character after the last emphasized one."""
+
+    COMPUTER_BRAILLE = "computer_braille"
+    """The class of a span translated in computer braille, which needs no
+    ``emphclass``."""
 
 
 class TableErrorKind(enum.Enum):
@@ -110,6 +115,10 @@ class CompileErrorKind(enum.Enum):
     SWAP_CLASS_NOT_DEFINED = enum.auto()
     """A rule refers to a swap class that no rule defines."""
 
+    CLASS_NOT_DEFINED = enum.auto()
+    """A ``%name`` in the test of a ``context``, ``correct`` or pass rule,
+    when the tables define no class or swap called ``name``."""
+
 
 @dataclasses.dataclass(frozen=True)
 class TableError:
@@ -146,6 +155,7 @@ __all__ = [
     "CompileErrorKind",
     "Direction",
     "EmphasisSpan",
+    "Encoder",
     "LouisError",
     "TableCompileError",
     "TableError",

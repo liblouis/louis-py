@@ -17,6 +17,21 @@ def test_encoding_writes_and_reads_the_cells():
     assert backward.translate("ab⠀ba") == "ab ba"
 
 
+def test_encoder_encodes_unicode_braille():
+    from louis_py import BrailleEncoding
+
+    encoder = BrailleEncoding.from_table_source(LETTERS).encoder
+    # A cell without a display rule stays Unicode braille.
+    assert encoder.encode("⠁⠃⠉\n⠃⠁") == "ab⠉\nba"
+
+
+def test_encoder_is_built_once():
+    from louis_py import BrailleEncoding
+
+    encoding = BrailleEncoding.from_table_source(LETTERS)
+    assert encoding.encoder is encoding.encoder
+
+
 def test_encoding_with_translator_from_table_source():
     from louis_py import BrailleEncoding, Translator
 
