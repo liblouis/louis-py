@@ -108,9 +108,9 @@ dependencies = [
 
 [[package]]
 name = "louis-rs"
-version = "0.4.1"
+version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "13f9b39fa99d9a606c24d48e89e373d9da6eddcae8ab2836ccfa10d8804de2bd"
+checksum = "d2fc9a52dc3624d050e5c7bc6f8538136f38814c9eb60ac25e449ac600f9055e"
 dependencies = [
  "enumset",
  "log",
