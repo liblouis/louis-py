@@ -81,6 +81,16 @@ def test_back_translated_emphasis_is_built_once():
     assert r.emphasis is r.emphasis
 
 
+def test_back_translated_results_compare_by_emphasis():
+    from louis_py import Direction, Translator
+
+    t = Translator.from_table_source(ITALIC_TABLE, Direction.BACKWARD)
+    r = t.translate_with_options("⠨⠆⠁⠃")
+    other = t.translate_with_options("⠨⠆⠁⠃")
+    assert r == other
+    assert hash(r) == hash(other)
+
+
 def test_repr_shows_back_translated_emphasis_as_python_values():
     from louis_py import Direction, Translator
 

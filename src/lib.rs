@@ -278,9 +278,29 @@ impl TranslationResult {
             self.cursor_position.into_pyobject(py)?.repr()?,
         ))
     }
+
+    fn __eq__(&self, py: Python<'_>, other: &Bound<'_, Self>) -> PyResult<bool> {
+        self.fields(py)?.eq(other.get().fields(py)?)
+    }
+
+    fn __hash__(&self, py: Python<'_>) -> PyResult<isize> {
+        self.fields(py)?.hash()
+    }
 }
 
 impl TranslationResult {
+    /// The fields as a tuple, in declaration order.
+    fn fields<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        (
+            &self.output,
+            &self.emphasis,
+            &self.output_positions,
+            &self.input_positions,
+            self.cursor_position,
+        )
+            .into_pyobject(py)
+    }
+
     fn from_rust(py: Python<'_>, r: &louis::TranslationResult) -> PyResult<Self> {
         let emphasis = r
             .emphasis()

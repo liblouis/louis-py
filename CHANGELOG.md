@@ -20,6 +20,7 @@ Each release names the louis-rs version it is built on.
   `Index.find` take.
 - Wheels for the free-threaded build of Python 3.15 and later. They use the
   `abi3t` stable ABI.
+- `TranslationResult`s with equal fields are equal and have the same hash.
 
 ## [0.1.0] - 2026-11-26
 
