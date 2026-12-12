@@ -18,8 +18,9 @@ This release is built on louis-rs 0.4.3.
 ### Added
 
 - `Query` and `Index.find` take a mapping of keys to values, such as a dict.
-- `louis_py.metadata.QueryPairs` is the type of the pairs that `Query` and
-  `Index.find` take.
+- The type alias `louis_py.metadata.QueryPairs`, for annotating the pairs that
+  `Query` and `Index.find` take. It is a mapping of keys to values or an
+  iterable of `(key, value)` tuples.
 - Wheels for the free-threaded build of Python 3.15 and later. They use the
   `abi3t` stable ABI.
 - `TranslationResult`s with equal fields are equal and have the same hash.
