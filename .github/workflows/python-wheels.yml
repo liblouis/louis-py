@@ -20,7 +20,7 @@ jobs:
         with:
           src: "python tests"
           args: "format --check"
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Test
         run: uv run pytest tests -v
       - name: Type check
@@ -66,7 +66,7 @@ jobs:
           command: build
           args: --release --locked --out dist --compatibility pypi -i python3.15
           manylinux: ${{ matrix.manylinux }}
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         if: ${{ !startsWith(matrix.manylinux, 'musllinux') }}
       - name: Test abi3 wheel
         if: ${{ !startsWith(matrix.manylinux, 'musllinux') }}
