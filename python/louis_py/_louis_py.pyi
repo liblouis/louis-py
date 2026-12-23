@@ -71,10 +71,11 @@ class Translator:
         """Compile ``tables`` for translating in ``direction``.
 
         :param search_path: Directories searched, in order, for each table name
-            and every ``include``. ``None`` reads ``LOUIS_TABLE_PATH`` (``.``
-            when unset). Nothing else is searched: a table's own directory only
-            when listed, and an absolute table name resolves against any
-            non-empty search path.
+            and every ``include``. ``None`` reads ``LOUIS_TABLE_PATH``. When
+            that is unset, the tables of louis-tables are searched if it is
+            installed, otherwise ``.``. Nothing else is searched: a table's own
+            directory only when listed, and an absolute table name resolves
+            against any non-empty search path.
         :param braille_encoding: Read and write braille in this encoding.
             ``None`` means Unicode braille. A display table in ``tables`` is
             ignored, unlike in liblouis.
@@ -128,8 +129,7 @@ class Query:
         """
 
 class Index:
-    """The ``#+key: value`` metadata pairs of the tables on a search path,
-    mapped to the tables that carry them."""
+    """The metadata of the tables on a search path, to find tables by."""
 
     def __init__(
         self,
@@ -147,7 +147,11 @@ class Index:
         self,
         query: Query | str | QueryPairs,
     ) -> list[pathlib.Path]:
-        """The tables that carry every pair of ``query``, sorted by path.
+        """The tables that match ``query``, best match first.
+
+        A table matches when it contradicts no pair of the query, and states
+        more of its keys than it leaves out. A table for a more general
+        language matches too, such as one for ``de`` with ``language:de-CH``.
 
         :param query: A ``Query``, a string to parse as ``Query.parse`` does,
             a mapping of keys to values, or ``(key, value)`` pairs.

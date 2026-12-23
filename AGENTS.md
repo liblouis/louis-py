@@ -14,6 +14,8 @@ louis-py is the Python binding for [louis-rs](https://github.com/liblouis/louis-
 - louis-rs comes from crates.io as a full-version caret requirement, such as `louis-rs = "0.4.1"`. Never depend on a git `rev`.
 - Each release in `CHANGELOG.md` names the louis-rs version it is built on.
 
+The repository also holds a second package, louis-tables, in `louis-tables/`. See [louis-tables](#louis-tables).
+
 ## Building and Testing
 
 ```bash
@@ -61,6 +63,29 @@ CI (`.github/workflows/python-wheels.yml`) lints and tests. It builds the `abi3`
 - louis-rs marks its error enums `#[non_exhaustive]`, so a match on them needs a catch-all arm. `clippy::wildcard_enum_match_arm` is denied in `Cargo.toml`, so every known variant must be mapped explicitly. A louis-rs update that adds a variant fails clippy. The catch-all arm returns `unmapped()`, a `NotImplementedError`.
 - Translation and table loading run in `py.detach`, without the GIL.
 - `pyo3_log` forwards louis-rs's `log` warnings to Python's `logging`, under the `louis` logger.
+
+## louis-tables
+
+louis-tables ships the liblouis tables as package data. Its import name is `louis_tables`. `louis_tables.PATH` is the folder that holds the tables.
+
+- It is a member of a uv workspace with louis-py as its root. One `uv.lock` and one venv serve both. louis-py's `dev` group installs it editable.
+- Its build backend is hatchling. The build reads the version from the louis-rs entry in `Cargo.lock` and writes it to `_version.py`, which git ignores.
+- The tables are not in git. `.gitignore` ignores everything in `louis-tables/src/louis_tables` except `__init__.py`. `artifacts` in `louis-tables/pyproject.toml` puts them in the wheel and the sdist.
+- The tables come from `louis-tables/tables` in louis-rs, as they are. The version is that of louis-rs.
+- Ten tables are LGPL-3.0-or-later, the rest LGPL-2.1-or-later. The `LICENSE-*` files are those of the louis-rs crate `louis-tables`.
+- `Cargo.toml` excludes `/louis-tables`, so louis-py's sdist leaves it out.
+- louis-py's `tables` extra installs louis-tables. Without `search_path=` or `LOUIS_TABLE_PATH`, `search_path_or_table_path` in `src/lib.rs` imports `louis_tables` and uses its `PATH`. When the import fails, it uses the current directory. The workspace installs the real `louis_tables`, so tests of that fallback put a stand-in or `None` in `sys.modules`.
+- The `tables` extra in the root `pyproject.toml` pins the louis-rs version. Change the pin when louis-rs is updated. `tests/test_tables_extra.py` checks it.
+
+```bash
+# Copy the tables, then run the louis-tables tests
+cp path/to/louis-rs/louis-tables/tables/* louis-tables/src/louis_tables/
+uv run pytest louis-tables/tests
+```
+
+The pytest git hook runs only `tests`, so it needs no copied tables.
+
+CI (`.github/workflows/louis-tables.yml`) copies the tables from the louis-rs tag of the package's version. It builds the wheel and the sdist, and tests the wheel with louis-py from PyPI. A `v*` tag, which releases louis-py, also uploads louis-tables to PyPI through trusted publishing, in the `pypi` environment. A version that is already on PyPI is skipped.
 
 ## Changelog
 

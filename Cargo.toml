@@ -6,13 +6,14 @@ edition = "2024"
 description = "Python bindings for the louis-rs braille translator"
 license = "LGPL-2.1-or-later"
 repository = "https://github.com/liblouis/louis-py"
+exclude = ["/louis-tables"]
 
 [lib]
 name = "_louis_py"
 crate-type = ["cdylib"]
 
 [dependencies]
-louis-rs = "0.4.3"
+louis-rs = "0.4.4"
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py311", "abi3t-py315"] }
 pyo3-log = "0.13.5"
 search_path = "0.1.4"

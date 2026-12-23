@@ -13,6 +13,27 @@ Each release names the louis-rs version it is built on.
 
 ## [Unreleased] - ReleaseDate
 
+This release is built on louis-rs 0.4.4.
+
+### Added
+
+- The `tables` extra installs louis-tables, the tables of liblouis as a Python
+  package. It installs the version that belongs to the louis-rs release louis-py
+  is built on.
+- Without `search_path=` or `LOUIS_TABLE_PATH`, louis-py looks for tables in
+  louis-tables when it is installed. Otherwise it still looks in the current
+  directory.
+
+### Changed
+
+- `Index.find` returns the best match first and finds more tables: one for a more
+  general language, such as `de` for `language:de-CH`, and one that says nothing
+  about a key of the query. Case makes no difference.
+
+### Fixed
+
+- `Index.find` returns absolute paths, also for a relative search path.
+
 ## [0.2.0] - 2026-12-12
 
 This release is built on louis-rs 0.4.3.
