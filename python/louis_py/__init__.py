@@ -3,6 +3,7 @@
 import dataclasses
 import enum
 from pathlib import Path
+from types import ModuleType
 from typing import NamedTuple, Protocol
 
 from ._louis_py import (
@@ -156,6 +157,15 @@ class TableError:
 
     def __str__(self) -> str:
         return self.message
+
+
+def _louis_tables() -> ModuleType | None:
+    """The ``louis_tables`` module, or ``None`` when it cannot be imported."""
+    try:
+        import louis_tables
+    except ImportError:
+        return None
+    return louis_tables
 
 
 __all__ = [

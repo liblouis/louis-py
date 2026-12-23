@@ -13,6 +13,18 @@ Each release names the louis-rs version it is built on.
 
 ## [Unreleased] - ReleaseDate
 
+### Changed
+
+- Without `search_path=` or `LOUIS_TABLE_PATH`, louis-py now also finds the tables
+  of louis-tables when that package is in a zip, such as the `library.zip` of
+  py2exe. `provider=louis_tables` still works there, but is now optional.
+- `Index()` returns the tables of louis-tables by file name, such as `de-g2.ctb`.
+  It used to return full paths. `Translator` loads a table by that name.
+- When louis-tables is installed, `Translator(["C:/tables/my.ctb"])` no longer
+  finds your own table by its full path. Pass the folder as `search_path=`:
+  `Translator(["my.ctb"], search_path=["C:/tables"])`. Add `louis_tables.PATH` to
+  the list if your table includes one from louis-tables.
+
 ## [0.3.0] - 2026-12-23
 
 This release is built on louis-rs 0.4.4.

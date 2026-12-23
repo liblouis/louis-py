@@ -92,9 +92,9 @@ class Translator:
 
         :param search_path: Directories searched, in order, for each table name
             and every ``include``. ``None`` reads ``LOUIS_TABLE_PATH``. When
-            that is unset, the tables of louis-tables are searched if it is
-            installed, otherwise ``.``. Nothing else is searched: a table's own
-            directory only when listed, and an absolute table name resolves
+            that is unset, louis-tables is the provider if it is installed,
+            otherwise ``.`` is searched. Nothing else is searched: a table's
+            own directory only when listed, and an absolute table name resolves
             against any non-empty search path.
         :param provider: Asked for the text of each table and every
             ``include``. No files are read. Exceptions it raises are passed on.
@@ -220,7 +220,8 @@ class Index:
     ) -> None:
         """Index the tables on the search path.
 
-        :param search_path: Looked up as for ``Translator``.
+        :param search_path: ``None`` means the same tables as for
+            ``Translator``. Those of louis-tables are indexed by file name.
         :raises louis_py.metadata.MetadataIOError: A directory on the search
             path could not be read.
         """

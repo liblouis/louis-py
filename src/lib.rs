@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 
 use pyo3::create_exception;
 use pyo3::exceptions::{
-    PyBaseException, PyException, PyImportError, PyNotImplementedError, PyTypeError, PyValueError,
+    PyBaseException, PyException, PyNotImplementedError, PyTypeError, PyValueError,
 };
 use pyo3::intern;
 use pyo3::prelude::*;
@@ -329,37 +329,34 @@ impl TranslationResult {
     }
 }
 
-/// `search_path`, or the directories in `LOUIS_TABLE_PATH` when it is `None`.
-/// When that is unset too, the tables of louis-tables if it is installed,
-/// otherwise the current directory.
-fn search_path_or_table_path(
-    py: Python<'_>,
-    search_path: Option<Vec<PathBuf>>,
-) -> PyResult<Vec<PathBuf>> {
-    if let Some(search_path) = search_path {
-        return Ok(search_path);
-    }
-    if let Ok(table_path) = SearchPath::new("LOUIS_TABLE_PATH") {
-        return Ok(table_path.into());
-    }
-    let default = louis_tables_path(py)?.unwrap_or_else(|| PathBuf::from("."));
-    Ok(vec![default])
-}
-
-/// The `PATH` of `louis_tables`, or `None` when it cannot be imported.
-fn louis_tables_path(py: Python<'_>) -> PyResult<Option<PathBuf>> {
-    match py.import("louis_tables") {
-        Ok(module) => Ok(Some(module.getattr("PATH")?.extract()?)),
-        Err(err) if err.is_instance_of::<PyImportError>(py) => Ok(None),
-        Err(err) => Err(err),
-    }
-}
-
 /// A Python object with a `table` method, as a `louis::TableProvider`.
 struct Provider {
     inner: Py<PyAny>,
     /// The first exception `table` raised.
     error: OnceLock<PyErr>,
+}
+
+impl Provider {
+    fn new(inner: Py<PyAny>) -> Self {
+        Self {
+            inner,
+            error: OnceLock::new(),
+        }
+    }
+
+    /// Call `load` without the GIL. If the provider raised an exception, return
+    /// that instead of the result.
+    fn load<T: Send>(
+        self,
+        py: Python<'_>,
+        load: impl FnOnce(&Self) -> Result<T, louis::Error> + Send,
+    ) -> PyResult<T> {
+        let result = py.detach(|| load(&self));
+        match self.error.into_inner() {
+            Some(err) => Err(err),
+            None => result.map_err(to_pyerr),
+        }
+    }
 }
 
 impl louis::TableProvider for Provider {
@@ -387,8 +384,7 @@ enum Source {
 }
 
 impl Source {
-    /// `provider` when given, otherwise the result of
-    /// `search_path_or_table_path`.
+    /// `search_path` or `provider` when given, otherwise the default.
     fn new(
         py: Python<'_>,
         search_path: Option<Vec<PathBuf>>,
@@ -398,33 +394,39 @@ impl Source {
             (Some(_), Some(_)) => Err(PyValueError::new_err(
                 "cannot specify both search_path and provider",
             )),
-            (None, Some(inner)) => Ok(Self::Provider(Provider {
-                inner,
-                error: OnceLock::new(),
-            })),
-            (search_path, None) => search_path_or_table_path(py, search_path).map(Self::SearchPath),
+            (Some(search_path), None) => Ok(Self::SearchPath(search_path)),
+            (None, Some(provider)) => Ok(Self::Provider(Provider::new(provider))),
+            (None, None) => Self::default(py),
         }
     }
 
-    /// Call the function for this kind of source, without the GIL. If the
-    /// provider raised an exception, return that instead of the result.
+    /// The directories in `LOUIS_TABLE_PATH`. When that is unset, louis-tables
+    /// if it is installed, otherwise the current directory.
+    fn default(py: Python<'_>) -> PyResult<Self> {
+        if let Ok(table_path) = SearchPath::new("LOUIS_TABLE_PATH") {
+            return Ok(Self::SearchPath(table_path.into()));
+        }
+        let louis_tables = package(py)?.getattr("_louis_tables")?.call0()?;
+        Ok(if louis_tables.is_none() {
+            Self::SearchPath(vec![PathBuf::from(".")])
+        } else {
+            Self::Provider(Provider::new(louis_tables.unbind()))
+        })
+    }
+
+    /// Call the function for this kind of source, without the GIL.
     fn load<T: Send>(
         self,
         py: Python<'_>,
         with_search_path: impl FnOnce(Vec<PathBuf>) -> Result<T, louis::Error> + Send,
         with_provider: impl FnOnce(&Provider) -> Result<T, louis::Error> + Send,
     ) -> PyResult<T> {
-        let result = match self {
-            Self::SearchPath(search_path) => py.detach(|| with_search_path(search_path)),
-            Self::Provider(provider) => {
-                let result = py.detach(|| with_provider(&provider));
-                if let Some(err) = provider.error.into_inner() {
-                    return Err(err);
-                }
-                result
-            }
-        };
-        result.map_err(to_pyerr)
+        match self {
+            Self::SearchPath(search_path) => py
+                .detach(|| with_search_path(search_path))
+                .map_err(to_pyerr),
+            Self::Provider(provider) => provider.load(py, with_provider),
+        }
     }
 }
 
@@ -529,8 +531,8 @@ pub struct Translator {
 impl Translator {
     /// Compile `tables`, looking each name and every `include` up in
     /// `search_path` when given, otherwise in `LOUIS_TABLE_PATH` (split on the
-    /// platform separator). When that is unset, it looks in the tables of
-    /// louis-tables if it is installed, otherwise in `.`. Names are joined onto
+    /// platform separator). When that is unset, louis-tables is the provider
+    /// if it is installed, otherwise it looks in `.`. Names are joined onto
     /// each entry in order and the first existing file wins; nothing is added
     /// to the list, so a table's own directory is searched only when listed
     /// and an absolute table name resolves against any non-empty search path.
@@ -751,15 +753,29 @@ pub struct Index {
 
 #[pymethods]
 impl Index {
-    /// Index the tables in `search_path` when given, otherwise in
-    /// `LOUIS_TABLE_PATH`, as `Translator` does.
+    /// Index the tables in `search_path` when given, otherwise those
+    /// `Translator` uses by default.
     #[new]
     #[pyo3(signature = (*, search_path = None))]
     fn new(py: Python<'_>, search_path: Option<Vec<PathBuf>>) -> PyResult<Self> {
-        let search_path = search_path_or_table_path(py, search_path)?;
-        let inner = py
-            .detach(|| louis::metadata::Index::with_search_path(search_path))
-            .map_err(to_metadata_pyerr)?;
+        let inner = match Source::new(py, search_path, None)? {
+            Source::SearchPath(search_path) => py
+                .detach(|| louis::metadata::Index::with_search_path(search_path))
+                .map_err(to_metadata_pyerr)?,
+            Source::Provider(provider) => {
+                let names: Vec<String> = provider
+                    .inner
+                    .bind(py)
+                    .call_method0(intern!(py, "names"))?
+                    .extract()?;
+                provider.load(py, |provider| {
+                    names
+                        .iter()
+                        .map(|name| louis::metadata::Table::with_provider(name, provider))
+                        .collect()
+                })?
+            }
+        };
         Ok(Self { inner })
     }
 

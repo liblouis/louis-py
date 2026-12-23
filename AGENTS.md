@@ -75,7 +75,7 @@ louis-tables ships the liblouis tables as package data. Its import name is `loui
 - The tables come from `louis-tables/tables` in louis-rs, as they are. The version is that of louis-rs.
 - Ten tables are LGPL-3.0-or-later, the rest LGPL-2.1-or-later. The `LICENSE-*` files are those of the louis-rs crate `louis-tables`.
 - `Cargo.toml` excludes `/louis-tables`, so louis-py's sdist leaves it out.
-- louis-py's `tables` extra installs louis-tables. Without `search_path=` or `LOUIS_TABLE_PATH`, `search_path_or_table_path` in `src/lib.rs` imports `louis_tables` and uses its `PATH`. When the import fails, it uses the current directory. The workspace installs the real `louis_tables`, so tests of that fallback put a stand-in or `None` in `sys.modules`.
+- louis-py's `tables` extra installs louis-tables. Without `search_path=` or `LOUIS_TABLE_PATH`, `Source::default` in `src/lib.rs` uses the module `louis_tables` as the provider. `_louis_tables` in `python/louis_py/__init__.py` imports it, so that py2exe sees the import. When the import fails, louis-py uses the current directory. The workspace installs the real `louis_tables`, so tests of that fallback put a stand-in or `None` in `sys.modules`.
 - The `tables` extra in the root `pyproject.toml` pins the louis-rs version. Change the pin when louis-rs is updated. `tests/test_tables_extra.py` checks it.
 
 ```bash

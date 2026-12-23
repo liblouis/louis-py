@@ -126,14 +126,17 @@ brf.encoder.encode("⠮")  # "!"
 ```
 
 `louis_py.metadata` finds tables by the `#+key: value` metadata they carry. An
-`Index` reads the tables on the search path. Its `find` returns the tables that
-match a query, best match first:
+`Index` reads the tables on the search path. Without a search path, it reads those
+of louis-tables. Its `find` returns the tables that match a query, best match
+first:
 
 ```python
 from louis_py.metadata import Index
 
-Index().find("language:de grade:2")  # paths of de-g2.ctb and de-g2-detailed.ctb
+Index().find("language:de grade:2")  # [Path("de-g2.ctb"), Path("de-g2-detailed.ctb")]
 ```
+
+For tables on a search path, `find` returns full paths.
 
 `Index.tables` lists the tables in the index, and a `Table` has the metadata of one
 of them. louis-py can't ask a provider which tables it has. To index them, make a
