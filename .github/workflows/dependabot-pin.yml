@@ -1,0 +1,35 @@
+name: Dependabot pin
+
+on:
+  pull_request:
+    paths: [Cargo.lock]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pin:
+    # Pin the tables extra to the version of the louis-tables crate.
+    # The checks on the pushed commit wait for approval in the pull request.
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Change the pin
+        run: uv run scripts/pin_louis_tables.py
+      - name: Push the change
+        run: |
+          if git diff --quiet; then
+            echo "The pin is already right."
+            exit
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Pin louis-tables to the version of the crate" -m "[dependabot skip]"
+          git push

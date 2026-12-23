@@ -6,3 +6,6 @@ allow = [
     "LGPL-2.1-or-later",
     "Unicode-3.0",
 ]
+exceptions = [
+    { crate = "louis-tables", allow = ["LGPL-3.0-or-later"] },
+]

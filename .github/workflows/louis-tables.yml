@@ -15,18 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Read the louis-rs version
-        id: version
-        run: echo "version=$(cargo pkgid louis-rs | sed 's/.*@//')" >> "$GITHUB_OUTPUT"
-      - name: Check out louis-rs
-        uses: actions/checkout@v7
-        with:
-          repository: liblouis/louis-rs
-          ref: v${{ steps.version.outputs.version }}
-          path: louis-rs
       - uses: astral-sh/setup-uv@v10.4.1
-      - name: Copy the tables
-        run: cp louis-rs/louis-tables/tables/* louis-tables/src/louis_tables/
       - name: Build
         run: uv build --package louis-tables
       - name: Test the wheel

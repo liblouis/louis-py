@@ -30,10 +30,12 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-tables = ["louis-tables==0.4.4"]
+tables = [
+    "louis-tables==0.4.4",
+]
 
 [dependency-groups]
-dev = ["louis-tables", "pytest", "ruff", "ty"]
+dev = ["hatchling", "louis-tables", "pytest", "ruff", "ty"]
 
 [tool.maturin]
 module-name = "louis_py._louis_py"

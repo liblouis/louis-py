@@ -103,6 +103,14 @@ hooks = [
 repo = "local"
 hooks = [
   {
+    id = "pin-louis-tables",
+    name = "pin louis-tables to the version of its crate",
+    entry = "uv run scripts/pin_louis_tables.py",
+    language = "system",
+    files = '^(Cargo\.lock|pyproject\.toml)$',
+    pass_filenames = false
+  },
+  {
     id = "pytest",
     name = "run tests with pytest",
     entry = "uv run pytest tests",

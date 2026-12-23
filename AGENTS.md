@@ -70,23 +70,20 @@ CI (`.github/workflows/python-wheels.yml`) lints and tests. It builds the `abi3`
 louis-tables ships the liblouis tables as package data. Its import name is `louis_tables`. `louis_tables.PATH` is the location of the tables. `names()` and `table(name)` also work from a zip, and make the module a `TableProvider`.
 
 - It is a member of a uv workspace with louis-py as its root. One `uv.lock` and one venv serve both. louis-py's `dev` group installs it editable.
-- Its build backend is hatchling. The build reads the version from the louis-rs entry in `Cargo.lock` and writes it to `_version.py`, which git ignores.
+- Its build backend is hatchling. The build reads the version from the louis-tables entry in `Cargo.lock` and writes it to `_version.py`, which git ignores.
 - The tables are not in git. `.gitignore` ignores everything in `louis-tables/src/louis_tables` except `__init__.py`. `artifacts` in `louis-tables/pyproject.toml` puts them in the wheel and the sdist.
-- The tables come from `louis-tables/tables` in louis-rs, as they are. The version is that of louis-rs.
+- The tables come from the crate `louis-tables`, as they are. The build hook `louis-tables/hatch_build.py` copies them, also for the editable install. It needs cargo, but not when it builds from an sdist. The version is that of the crate. The dev-dependency on louis-rs with the `tables` feature puts the crate in `Cargo.lock`. The wheels of louis-py don't contain it.
 - Ten tables are LGPL-3.0-or-later, the rest LGPL-2.1-or-later. The `LICENSE-*` files are those of the louis-rs crate `louis-tables`.
 - `Cargo.toml` excludes `/louis-tables`, so louis-py's sdist leaves it out.
 - louis-py's `tables` extra installs louis-tables. Without `search_path=` or `LOUIS_TABLE_PATH`, `Source::default` in `src/lib.rs` uses the module `louis_tables` as the provider. `_louis_tables` in `python/louis_py/__init__.py` imports it, so that py2exe sees the import. When the import fails, louis-py uses the current directory. The workspace installs the real `louis_tables`, so tests of that fallback put a stand-in or `None` in `sys.modules`.
-- The `tables` extra in the root `pyproject.toml` pins the louis-rs version. Change the pin when louis-rs is updated. `tests/test_tables_extra.py` checks it.
+- The `tables` extra in the root `pyproject.toml` pins the version of the crate. `scripts/pin_louis_tables.py` sets the pin. A prek hook runs it, and `.github/workflows/dependabot-pin.yml` on Dependabot's pull requests. `tests/test_tables_extra.py` checks the pin.
 
 ```bash
-# Copy the tables, then run the louis-tables tests
-cp path/to/louis-rs/louis-tables/tables/* louis-tables/src/louis_tables/
+# Run the louis-tables tests
 uv run pytest louis-tables/tests
 ```
 
-The pytest git hook runs only `tests`, so it needs no copied tables.
-
-CI (`.github/workflows/louis-tables.yml`) copies the tables from the louis-rs tag of the package's version. It builds the wheel and the sdist, and tests the wheel with louis-py from PyPI, so its tests can't use unreleased louis-py API. A `v*` tag, which releases louis-py, also uploads louis-tables to PyPI through trusted publishing, in the `pypi` environment. A version that is already on PyPI is skipped.
+CI (`.github/workflows/louis-tables.yml`) builds the wheel and the sdist, and tests the wheel with louis-py from PyPI, so its tests can't use unreleased louis-py API. A `v*` tag, which releases louis-py, also uploads louis-tables to PyPI through trusted publishing, in the `pypi` environment. A version that is already on PyPI is skipped.
 
 ## Changelog
 

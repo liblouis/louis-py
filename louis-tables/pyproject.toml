@@ -13,14 +13,21 @@ license-files = ["LICENSE-*"]
 
 [tool.hatch.version]
 path = "../Cargo.lock"
-pattern = 'name = "louis-rs"\nversion = "(?P<version>[^"]+)"'
+pattern = 'name = "louis-tables"\nversion = "(?P<version>[^"]+)"'
 
 [tool.hatch.build]
 # The tables and _version.py, which git ignores
 artifacts = ["src/louis_tables/*"]
 
+# hatch_build.py copies the tables from the crate
+[tool.hatch.build.hooks.custom]
+
 [tool.hatch.build.hooks.version]
 path = "src/louis_tables/_version.py"
 
 [tool.uv]
-cache-keys = [{ file = "pyproject.toml" }, { file = "../Cargo.lock" }]
+cache-keys = [
+  { file = "pyproject.toml" },
+  { file = "hatch_build.py" },
+  { file = "../Cargo.lock" },
+]

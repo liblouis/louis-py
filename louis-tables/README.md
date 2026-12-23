@@ -1,8 +1,10 @@
 # louis-tables
 
 The braille tables of [liblouis](https://github.com/liblouis/liblouis), as a
-Python package. Its version is that of the
-[louis-rs](https://github.com/liblouis/louis-rs) release the tables come from.
+Python package. The tables come from the
+[louis-tables](https://crates.io/crates/louis-tables) crate of
+[louis-rs](https://github.com/liblouis/louis-rs). The package has the same version
+as that crate.
 
 Install it from PyPI:
 
