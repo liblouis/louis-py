@@ -3,35 +3,26 @@ name: louis-tables
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: The louis-rs tag to take the tables from, such as v0.5.0
-        required: true
-        type: string
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Read the louis-rs version
+        id: version
+        run: echo "version=$(cargo pkgid louis-rs | sed 's/.*@//')" >> "$GITHUB_OUTPUT"
       - name: Check out louis-rs
         uses: actions/checkout@v7
         with:
           repository: liblouis/louis-rs
-          ref: ${{ inputs.tag }}
+          ref: v${{ steps.version.outputs.version }}
           path: louis-rs
       - uses: astral-sh/setup-uv@v10.4.1
       - name: Copy the tables
         run: cp louis-rs/louis-tables/tables/* louis-tables/src/louis_tables/
-      - name: Set the version from the tag
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          TAG: ${{ inputs.tag }}
-        run: |
-          uv version --package louis-tables --frozen "${TAG#v}"
-          sed -i "s/^__version__ = .*/__version__ = \"${TAG#v}\"/" louis-tables/src/louis_tables/__init__.py
       - name: Build
         run: uv build --package louis-tables
       - name: Test the wheel
@@ -42,8 +33,8 @@ jobs:
           path: dist
 
   publish:
-    # Publish to PyPI via trusted publishing, in the pypi environment.
-    if: github.event_name == 'workflow_dispatch'
+    # Publish to PyPI on a v* tag via trusted publishing. A version already on PyPI is skipped.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     environment: pypi
@@ -57,3 +48,4 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist
+          skip-existing: true

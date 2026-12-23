@@ -30,7 +30,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-tables = ["louis-tables"]
+tables = ["louis-tables==0.4.4"]
 
 [dependency-groups]
 dev = ["louis-tables", "pytest", "ruff", "ty"]

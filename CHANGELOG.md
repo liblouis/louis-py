@@ -18,7 +18,8 @@ This release is built on louis-rs 0.4.4.
 ### Added
 
 - The `tables` extra installs louis-tables, the tables of liblouis as a Python
-  package.
+  package. It installs the version that belongs to the louis-rs release louis-py
+  is built on.
 - Without `search_path=` or `LOUIS_TABLE_PATH`, louis-py looks for tables in
   louis-tables when it is installed. Otherwise it still looks in the current
   directory.
