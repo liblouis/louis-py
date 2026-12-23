@@ -15,16 +15,37 @@ Each release names the louis-rs version it is built on.
 
 ### Added
 
-- `Query` and `Index.find` take a mapping of keys to values, such as a dict.
-- `louis_py.metadata.QueryPairs` is the type of the pairs that `Query` and
-  `Index.find` take.
-- Wheels for the free-threaded build of Python 3.15 and later. They use the
-  `abi3t` stable ABI.
 - The `tables` extra installs louis-tables, the tables of liblouis as a Python
   package.
 - Without `search_path=` or `LOUIS_TABLE_PATH`, louis-py looks for tables in
   louis-tables when it is installed. Otherwise it still looks in the current
   directory.
+
+## [0.2.0] - 2026-12-12
+
+This release is built on louis-rs 0.4.3.
+
+### Added
+
+- `Query` and `Index.find` take a mapping of keys to values, such as a dict.
+- The type alias `louis_py.metadata.QueryPairs`, for annotating the pairs that
+  `Query` and `Index.find` take. It is a mapping of keys to values or an
+  iterable of `(key, value)` tuples.
+- Wheels for the free-threaded build of Python 3.15 and later. They use the
+  `abi3t` stable ABI.
+- `TranslationResult`s with equal fields are equal and have the same hash.
+- `CompileErrorKind.CLASS_NOT_DEFINED`, for a `%name` in the test of a
+  `context`, `correct` or pass rule when the tables define no class or swap
+  called `name`. `TableCompileError.class_` holds the name.
+- The constant `EmphasisSpan.COMPUTER_BRAILLE`, the class name of a span
+  translated in computer braille.
+- `BrailleEncoding.encoder` is an `Encoder`, built on first access.
+  `Encoder.encode` converts Unicode braille to the encoding.
+
+### Changed
+
+- `Translator.emphasis_classes` ends with `EmphasisSpan.COMPUTER_BRAILLE`,
+  which needs no `emphclass`.
 
 ## [0.1.0] - 2026-11-26
 
@@ -108,5 +129,6 @@ built on louis-rs 0.4.1.
   3.11 and later.
 
 <!-- next-url -->
-[Unreleased]: https://github.com/liblouis/louis-py/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/liblouis/louis-py/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/liblouis/louis-py/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/liblouis/louis-py/compare/5ca872bf133effa74e3d2e16b7a4647c8a57a4b4...v0.1.0

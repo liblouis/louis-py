@@ -1,6 +1,6 @@
 [package]
 name = "louis-py"
-version = "0.1.0"
+version = "0.2.0"
 publish = false
 edition = "2024"
 description = "Python bindings for the louis-rs braille translator"
@@ -13,7 +13,7 @@ name = "_louis_py"
 crate-type = ["cdylib"]
 
 [dependencies]
-louis-rs = "0.4.1"
+louis-rs = "0.4.3"
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py311", "abi3t-py315"] }
 pyo3-log = "0.13.5"
 search_path = "0.1.4"

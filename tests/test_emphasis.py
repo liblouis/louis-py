@@ -16,6 +16,14 @@ def test_emphasis_span_namedtuple():
     assert tuple(s) == ("italic", 0, 3)
 
 
+def test_emphasis_span_names_the_computer_braille_class():
+    from louis_py import EmphasisSpan, Translator
+
+    assert EmphasisSpan.COMPUTER_BRAILLE == "computer_braille"
+    assert EmphasisSpan.COMPUTER_BRAILLE in Translator(["mini.ctb"]).emphasis_classes
+    assert EmphasisSpan._fields == ("class_", "start", "end")
+
+
 def test_forward_emphasis_adds_indicators():
     from louis_py import EmphasisSpan, Translator
 
@@ -81,6 +89,16 @@ def test_back_translated_emphasis_is_built_once():
     assert r.emphasis is r.emphasis
 
 
+def test_back_translated_results_compare_by_emphasis():
+    from louis_py import Direction, Translator
+
+    t = Translator.from_table_source(ITALIC_TABLE, Direction.BACKWARD)
+    r = t.translate_with_options("⠨⠆⠁⠃")
+    other = t.translate_with_options("⠨⠆⠁⠃")
+    assert r == other
+    assert hash(r) == hash(other)
+
+
 def test_repr_shows_back_translated_emphasis_as_python_values():
     from louis_py import Direction, Translator
 
@@ -94,10 +112,10 @@ def test_emphasis_classes_in_declaration_order():
 
     table = "emphclass italic\nemphclass bold\nemphclass italic\nletter a 1\n"
     t = Translator.from_table_source(table)
-    assert t.emphasis_classes == ["italic", "bold"]
+    assert t.emphasis_classes == ["italic", "bold", "computer_braille"]
 
 
-def test_no_emphasis_classes():
+def test_without_emphclass_only_computer_braille():
     from louis_py import Translator
 
-    assert Translator(["mini.ctb"]).emphasis_classes == []
+    assert Translator(["mini.ctb"]).emphasis_classes == ["computer_braille"]

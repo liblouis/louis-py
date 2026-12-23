@@ -1,7 +1,7 @@
 import logging
 
-COLLIDING_TABLE = "space \\s 0\nlowercase a 1\nlowercase b 3456\nnumsign 3456\n"
-"""Gives the number sign the dots of the letter b, which louis-rs warns about
+COLLIDING_TABLE = "space \\s 0\nlowercase a 1\nlowercase b 6\ncapsletter 6\n"
+"""Gives the capital sign the dots of the letter b, which louis-rs warns about
 when it compiles the table backward."""
 
 
@@ -13,4 +13,4 @@ def test_louis_rs_warnings_reach_python_logging(caplog):
     records = [r for r in caplog.records if r.name.startswith("louis.")]
     assert records
     assert all(r.levelno == logging.WARNING for r in records)
-    assert "numsign" in records[0].getMessage()
+    assert "capsletter" in records[0].getMessage()

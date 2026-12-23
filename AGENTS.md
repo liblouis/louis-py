@@ -46,11 +46,11 @@ prek run --all-files
 
 Git hooks run through prek (`prek.toml`). Clippy also runs when only `Cargo.toml` or `Cargo.lock` change.
 
-CI (`.github/workflows/python-wheels.yml`) lints and tests. It builds the `abi3` and `abi3t` wheels for each platform and tests them, the `abi3t` wheel on free-threaded Python 3.15. It also builds the sdist. A published GitHub Release uploads them to PyPI through trusted publishing, in the `pypi` environment.
+CI (`.github/workflows/python-wheels.yml`) lints and tests. It builds the `abi3` and `abi3t` wheels for each platform and tests them, the `abi3t` wheel on free-threaded Python 3.15. It also builds the sdist. A `v*` tag uploads them to PyPI through trusted publishing, in the `pypi` environment. Then `taiki-e/create-gh-release-action` creates the GitHub Release, with the version's `CHANGELOG.md` section as its notes.
 
 ## Architecture
 
-- `src/lib.rs` is the whole extension module, `louis_py._louis_py`. It defines the classes (`Translator`, `TranslationResult`, `BrailleEncoding`, `Index`, `Query`) and the exceptions `LouisError`, `TableParseError` and `TableCompileError`.
+- `src/lib.rs` is the whole extension module, `louis_py._louis_py`. It defines the classes (`Translator`, `TranslationResult`, `BrailleEncoding`, `Encoder`, `Index`, `Query`) and the exceptions `LouisError`, `TableParseError` and `TableCompileError`.
 - `python/louis_py/__init__.py` re-exports the extension. It defines the enums (`Direction`, `TranslationMode`, `TableErrorKind`, `CompileErrorKind`), `EmphasisSpan` and the `TableError` dataclass in Python.
 - `python/louis_py/metadata.py` re-exports `Index` and `Query` and defines `MetadataError` and its subclasses.
 - `python/louis_py/_louis_py.pyi` holds the stubs and the documentation of the Rust classes. Keep it in step with `src/lib.rs`.
