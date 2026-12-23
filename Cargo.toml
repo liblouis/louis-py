@@ -16,7 +16,7 @@ crate-type = ["cdylib"]
 louis-rs = "0.4.4"
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py311", "abi3t-py315"] }
 pyo3-log = "0.13.5"
-search_path = "0.1.4"
+search_path = "0.1.5"
 
 [lints.clippy]
 wildcard_enum_match_arm = "deny"
