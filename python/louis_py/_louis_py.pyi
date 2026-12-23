@@ -43,9 +43,9 @@ class BrailleEncoding:
     @overload
     def __init__(
         self,
-        table: str | os.PathLike,
+        table: str | os.PathLike[str],
         *,
-        search_path: Sequence[str | os.PathLike] | None = ...,
+        search_path: Sequence[str | os.PathLike[str]] | None = ...,
         provider: None = ...,
     ) -> None:
         """Load the display table ``table``.
@@ -57,7 +57,7 @@ class BrailleEncoding:
     @overload
     def __init__(
         self,
-        table: str | os.PathLike,
+        table: str | os.PathLike[str],
         *,
         search_path: None = ...,
         provider: TableProvider,
@@ -81,10 +81,10 @@ class Translator:
     @overload
     def __init__(
         self,
-        tables: Sequence[str | os.PathLike],
+        tables: Sequence[str | os.PathLike[str]],
         direction: Direction = ...,
         *,
-        search_path: Sequence[str | os.PathLike] | None = ...,
+        search_path: Sequence[str | os.PathLike[str]] | None = ...,
         provider: None = ...,
         braille_encoding: BrailleEncoding | None = ...,
     ) -> None:
@@ -107,7 +107,7 @@ class Translator:
     @overload
     def __init__(
         self,
-        tables: Sequence[str | os.PathLike],
+        tables: Sequence[str | os.PathLike[str]],
         direction: Direction = ...,
         *,
         search_path: None = ...,
@@ -168,9 +168,9 @@ class Table:
     @overload
     def __init__(
         self,
-        table: str | os.PathLike,
+        table: str | os.PathLike[str],
         *,
-        search_path: Sequence[str | os.PathLike] | None = ...,
+        search_path: Sequence[str | os.PathLike[str]] | None = ...,
         provider: None = ...,
     ) -> None:
         """Read the metadata of ``table``. The tables it includes are not read.
@@ -183,7 +183,7 @@ class Table:
     @overload
     def __init__(
         self,
-        table: str | os.PathLike,
+        table: str | os.PathLike[str],
         *,
         search_path: None = ...,
         provider: TableProvider,
@@ -216,7 +216,7 @@ class Index:
     def __init__(
         self,
         *,
-        search_path: Sequence[str | os.PathLike] | None = ...,
+        search_path: Sequence[str | os.PathLike[str]] | None = ...,
     ) -> None:
         """Index the tables on the search path.
 

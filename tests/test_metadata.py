@@ -129,7 +129,7 @@ class Tables(dict[str, str]):
 class Overridden:
     """A provider that looks in ``folder`` before ``provider``."""
 
-    def __init__(self, folder, provider):
+    def __init__(self, folder: Path, provider: Tables) -> None:
         self.folder = folder
         self.provider = provider
 

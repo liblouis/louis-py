@@ -53,3 +53,42 @@ cache-keys = [
   { file = "Cargo.lock" },
   { file = "src/**/*.rs" },
 ]
+
+[tool.ruff.lint]
+extend-select = [
+  "ANN", # flake8-annotations: missing type annotations
+  "ARG", # flake8-unused-arguments
+  "B", # flake8-bugbear: likely bugs
+  "C4", # flake8-comprehensions
+  "C90", # mccabe: complex functions
+  "E", # pycodestyle errors
+  "F", # Pyflakes
+  "FIX", # flake8-fixme: FIXME, TODO, XXX and HACK comments
+  "I", # isort: import order
+  "PERF", # Perflint: slow constructs
+  "PIE", # flake8-pie: unnecessary code
+  "PT", # flake8-pytest-style
+  "PTH", # flake8-use-pathlib
+  "RET", # flake8-return
+  "RUF", # Ruff's own rules
+  "SIM", # flake8-simplify
+  "UP", # pyupgrade: outdated syntax
+  "W", # pycodestyle warnings
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["ANN", "ARG002"]
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+dynamic-function-decorator-return = "error"
+missing-type-argument = "error"
+possibly-unresolved-reference = "error"
+unsound-assignment = "error"
+unsound-return = "error"
+unsound-yield = "error"
+unsupported-dynamic-base = "error"
+
+[tool.ty.analysis]
+strict-equality-semantics = true
+strict-generic-narrowing = true

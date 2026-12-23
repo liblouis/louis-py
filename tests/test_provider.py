@@ -65,10 +65,12 @@ def test_search_path_and_provider_together_raise_value_error():
     from louis_py import BrailleEncoding, Translator
     from louis_py.metadata import Table
 
-    for load in (Translator, BrailleEncoding, Table):
-        tables = ["a"] if load is Translator else "a"
-        with pytest.raises(ValueError, match="search_path and provider"):
-            load(tables, search_path=["."], provider=Tables())  # ty: ignore
+    with pytest.raises(ValueError, match="search_path and provider"):
+        Translator(["a"], search_path=["."], provider=Tables())  # ty: ignore[no-matching-overload]
+    with pytest.raises(ValueError, match="search_path and provider"):
+        BrailleEncoding("a", search_path=["."], provider=Tables())  # ty: ignore[no-matching-overload]
+    with pytest.raises(ValueError, match="search_path and provider"):
+        Table("a", search_path=["."], provider=Tables())  # ty: ignore[no-matching-overload]
 
 
 def test_none_counts_as_no_provider_and_no_search_path():

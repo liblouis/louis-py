@@ -42,4 +42,4 @@ def test_louis_rs_version_matches_the_locked_louis_rs():
 
     lock = tomllib.loads((Path(__file__).parent.parent / "Cargo.lock").read_text())
     (locked,) = (p["version"] for p in lock["package"] if p["name"] == "louis-rs")
-    assert louis_py.LOUIS_RS_VERSION == locked
+    assert locked == louis_py.LOUIS_RS_VERSION
