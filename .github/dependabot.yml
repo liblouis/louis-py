@@ -4,6 +4,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      exclude:
+        - "louis-rs"
     groups:
       rust:
         update-types:
