@@ -13,6 +13,8 @@ Each release names the louis-rs version it is built on.
 
 ## [Unreleased] - ReleaseDate
 
+## [0.3.0] - 2026-12-23
+
 This release is built on louis-rs 0.4.4.
 
 ### Added
@@ -148,6 +150,7 @@ built on louis-rs 0.4.1.
   3.11 and later.
 
 <!-- next-url -->
-[Unreleased]: https://github.com/liblouis/louis-py/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/liblouis/louis-py/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/liblouis/louis-py/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/liblouis/louis-py/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/liblouis/louis-py/compare/5ca872bf133effa74e3d2e16b7a4647c8a57a4b4...v0.1.0
