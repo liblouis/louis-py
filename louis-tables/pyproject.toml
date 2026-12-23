@@ -8,5 +8,5 @@ version = "0.0.0"
 description = "The liblouis braille tables"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "LGPL-2.1-or-later"
-license-files = ["LICENSE"]
+license = "LGPL-2.1-or-later AND LGPL-3.0-or-later"
+license-files = ["LICENSE-*"]

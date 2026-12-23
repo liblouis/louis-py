@@ -71,20 +71,21 @@ louis-tables ships the liblouis tables as package data. Its import name is `loui
 - It is a member of a uv workspace with louis-py as its root. One `uv.lock` and one venv serve both. louis-py's `dev` group installs it editable.
 - Its build backend is `uv_build`.
 - The tables are not in git. `.gitignore` ignores everything in `louis-tables/src/louis_tables` except `__init__.py`. uv_build still puts them in the wheel and the sdist.
-- `copy_tables.py` copies the tables from the `tables` folder of a liblouis checkout. It takes the names in `table_files` of that folder's `Makefile.am`, without the `hyph_*.dic` hyphenation dictionaries. A name that only has a `.in` file is generated with `m4 -G`, so `m4` must be on the `PATH`.
+- The tables come from `louis-tables/tables` in louis-rs, as they are. The version is that of louis-rs.
+- Ten tables are LGPL-3.0-or-later, the rest LGPL-2.1-or-later. The `LICENSE-*` files are those of the louis-rs crate `louis-tables`.
 - `Cargo.toml` excludes `/louis-tables`, so louis-py's sdist leaves it out.
 - louis-py's `tables` extra installs louis-tables. Without `search_path=` or `LOUIS_TABLE_PATH`, `search_path_or_table_path` in `src/lib.rs` imports `louis_tables` and uses its `PATH`. When the import fails, it uses the current directory. The workspace installs the real `louis_tables`, so tests of that fallback put a stand-in or `None` in `sys.modules`.
 - The version in its `pyproject.toml` and `__version__` in its `__init__.py` stay `0.0.0`. A manual CI run sets both from the liblouis tag.
 
 ```bash
 # Copy the tables, then run the louis-tables tests
-uv run louis-tables/copy_tables.py path/to/liblouis/tables louis-tables/src/louis_tables
+cp path/to/louis-rs/louis-tables/tables/* louis-tables/src/louis_tables/
 uv run pytest louis-tables/tests
 ```
 
 The pytest git hook runs only `tests`, so it needs no copied tables.
 
-CI (`.github/workflows/louis-tables.yml`) copies the tables from liblouis master on a push to main and on pull requests. It builds the wheel and the sdist, and tests the wheel with louis-py from PyPI. A manual run takes a liblouis tag, such as `v3.40.0`. It sets the version from the tag and publishes to PyPI through trusted publishing, in the `pypi` environment.
+CI (`.github/workflows/louis-tables.yml`) copies the tables from louis-rs main on a push to main and on pull requests. It builds the wheel and the sdist, and tests the wheel with louis-py from PyPI. A manual run takes a louis-rs tag, such as `v0.5.0`. It sets the version from the tag and publishes to PyPI through trusted publishing, in the `pypi` environment.
 
 ## Changelog
 

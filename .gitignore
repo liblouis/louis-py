@@ -15,6 +15,6 @@ __pycache__/
 *.so
 /dist/
 
-# louis-tables: tables copied from liblouis
+# louis-tables: tables copied from louis-rs
 /louis-tables/src/louis_tables/*
 !/louis-tables/src/louis_tables/__init__.py
