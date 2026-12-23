@@ -3,7 +3,7 @@
 import dataclasses
 import enum
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, Protocol
 
 from ._louis_py import (
     LOUIS_RS_VERSION,
@@ -120,6 +120,15 @@ class CompileErrorKind(enum.Enum):
     when the tables define no class or swap called ``name``."""
 
 
+class TableProvider(Protocol):
+    """An object that gives the text of tables by name, passed as ``provider=``."""
+
+    def table(self, name: str, /) -> str | None:
+        """The text of the table or hyphenation dictionary ``name``, or ``None``
+        if there is no such table. ``name`` is spelled as in the call or the
+        ``include``."""
+
+
 @dataclasses.dataclass(frozen=True)
 class TableError:
     """A problem in reading a table, one of ``TableParseError.errors``."""
@@ -161,6 +170,7 @@ __all__ = [
     "TableError",
     "TableErrorKind",
     "TableParseError",
+    "TableProvider",
     "TranslationMode",
     "TranslationResult",
     "Translator",

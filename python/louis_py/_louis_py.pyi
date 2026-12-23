@@ -1,8 +1,15 @@
 import os
 import pathlib
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from typing import overload
 
-from . import CompileErrorKind, Direction, TableError, TranslationMode
+from . import (
+    CompileErrorKind,
+    Direction,
+    TableError,
+    TableProvider,
+    TranslationMode,
+)
 from .metadata import QueryPairs
 
 class TranslationResult:
@@ -33,17 +40,28 @@ class BrailleEncoding:
     loaded from a liblouis display table (``.dis``). One encoding can serve
     translators in both directions."""
 
+    @overload
     def __init__(
         self,
         table: str | os.PathLike,
         *,
         search_path: Sequence[str | os.PathLike] | None = ...,
+        provider: None = ...,
     ) -> None:
         """Load the display table ``table``.
 
         :param search_path: Looked up as for ``Translator``.
+        :param provider: Used as for ``Translator``.
         """
 
+    @overload
+    def __init__(
+        self,
+        table: str | os.PathLike,
+        *,
+        search_path: None = ...,
+        provider: TableProvider,
+    ) -> None: ...
     @staticmethod
     def from_table_source(table: str) -> BrailleEncoding: ...
     @property
@@ -60,12 +78,14 @@ class Encoder:
         ``display`` rule, and any other character, stays as it is."""
 
 class Translator:
+    @overload
     def __init__(
         self,
         tables: Sequence[str | os.PathLike],
         direction: Direction = ...,
         *,
         search_path: Sequence[str | os.PathLike] | None = ...,
+        provider: None = ...,
         braille_encoding: BrailleEncoding | None = ...,
     ) -> None:
         """Compile ``tables`` for translating in ``direction``.
@@ -76,11 +96,24 @@ class Translator:
             installed, otherwise ``.``. Nothing else is searched: a table's own
             directory only when listed, and an absolute table name resolves
             against any non-empty search path.
+        :param provider: Asked for the text of each table and every
+            ``include``. No files are read. Exceptions it raises are passed on.
         :param braille_encoding: Read and write braille in this encoding.
             ``None`` means Unicode braille. A display table in ``tables`` is
             ignored, unlike in liblouis.
+        :raises ValueError: Both ``search_path`` and ``provider`` are given.
         """
 
+    @overload
+    def __init__(
+        self,
+        tables: Sequence[str | os.PathLike],
+        direction: Direction = ...,
+        *,
+        search_path: None = ...,
+        provider: TableProvider,
+        braille_encoding: BrailleEncoding | None = ...,
+    ) -> None: ...
     @staticmethod
     def from_table_source(
         table: str,
@@ -128,8 +161,57 @@ class Query:
             ``key:value`` pair.
         """
 
+class Table:
+    """The metadata of a table, the ``#+key: value`` and ``#-key: value`` lines
+    in its header."""
+
+    @overload
+    def __init__(
+        self,
+        table: str | os.PathLike,
+        *,
+        search_path: Sequence[str | os.PathLike] | None = ...,
+        provider: None = ...,
+    ) -> None:
+        """Read the metadata of ``table``. The tables it includes are not read.
+
+        :param search_path: Looked up as for ``Translator``.
+        :param provider: Used as for ``Translator``.
+        :raises louis_py.TableParseError: The table could not be found or read.
+        """
+
+    @overload
+    def __init__(
+        self,
+        table: str | os.PathLike,
+        *,
+        search_path: None = ...,
+        provider: TableProvider,
+    ) -> None: ...
+    @property
+    def path(self) -> pathlib.Path:
+        """The path to load the table by. For a table from an ``Index``, it is
+        the one ``Index.find`` returns. Otherwise it is the one given."""
+
+    def values(self, key: str) -> list[str]:
+        """The values the table has for ``key``, in the order of the file. The
+        case of ``key`` does not matter.
+
+        This covers the ``#+`` lines that queries match, such as ``language``,
+        and the ``#-`` lines that they do not, such as ``display-name``. A
+        ``locale`` is stored as ``language`` and ``region``.
+        """
+
+    def matches(self, query: Query | str | QueryPairs) -> bool:
+        """Whether ``Index.find`` would find the table by ``query``.
+
+        :param query: As for ``Index.find``.
+        :raises louis_py.metadata.InvalidQueryError: As for ``Index.find``.
+        """
+
 class Index:
-    """The metadata of the tables on a search path, to find tables by."""
+    """The metadata of a set of tables, such as those on a search path, to find
+    tables by."""
 
     def __init__(
         self,
@@ -142,6 +224,15 @@ class Index:
         :raises louis_py.metadata.MetadataIOError: A directory on the search
             path could not be read.
         """
+
+    @staticmethod
+    def from_tables(tables: Iterable[Table]) -> Index:
+        """Index ``tables``. Tables without a ``#+key: value`` line are left
+        out. Duplicates are kept."""
+
+    @property
+    def tables(self) -> list[Table]:
+        """The tables in the index, in no particular order."""
 
     def find(
         self,

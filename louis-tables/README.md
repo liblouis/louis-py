@@ -26,6 +26,19 @@ from louis_tables import PATH
 t = Translator(["en-ueb-g2.ctb"], search_path=[PATH])
 ```
 
+`PATH` only works when the tables are files on disk. py2exe puts Python packages in
+`library.zip`, and louis-py can't search a folder inside a zip. Pass the module
+itself as the provider there, and it reads the tables from the zip:
+
+```python
+import louis_tables
+
+t = Translator(["en-ueb-g2.ctb"], provider=louis_tables)
+```
+
+`louis_tables.names()` returns the file names of all tables, and
+`louis_tables.table(name)` the text of one. Both also work outside a zip.
+
 The package holds the tables of louis-rs: those that liblouis installs, without
 the hyphenation dictionaries.
 

@@ -355,6 +355,79 @@ fn louis_tables_path(py: Python<'_>) -> PyResult<Option<PathBuf>> {
     }
 }
 
+/// A Python object with a `table` method, as a `louis::TableProvider`.
+struct Provider {
+    inner: Py<PyAny>,
+    /// The first exception `table` raised.
+    error: OnceLock<PyErr>,
+}
+
+impl louis::TableProvider for Provider {
+    fn table(&self, name: &str) -> Option<String> {
+        if self.error.get().is_some() {
+            return None;
+        }
+        Python::attach(|py| {
+            self.inner
+                .bind(py)
+                .call_method1(intern!(py, "table"), (name,))?
+                .extract()
+        })
+        .unwrap_or_else(|err| {
+            let _ = self.error.set(err);
+            None
+        })
+    }
+}
+
+/// Where tables come from.
+enum Source {
+    SearchPath(Vec<PathBuf>),
+    Provider(Provider),
+}
+
+impl Source {
+    /// `provider` when given, otherwise the result of
+    /// `search_path_or_table_path`.
+    fn new(
+        py: Python<'_>,
+        search_path: Option<Vec<PathBuf>>,
+        provider: Option<Py<PyAny>>,
+    ) -> PyResult<Self> {
+        match (search_path, provider) {
+            (Some(_), Some(_)) => Err(PyValueError::new_err(
+                "cannot specify both search_path and provider",
+            )),
+            (None, Some(inner)) => Ok(Self::Provider(Provider {
+                inner,
+                error: OnceLock::new(),
+            })),
+            (search_path, None) => search_path_or_table_path(py, search_path).map(Self::SearchPath),
+        }
+    }
+
+    /// Call the function for this kind of source, without the GIL. If the
+    /// provider raised an exception, return that instead of the result.
+    fn load<T: Send>(
+        self,
+        py: Python<'_>,
+        with_search_path: impl FnOnce(Vec<PathBuf>) -> Result<T, louis::Error> + Send,
+        with_provider: impl FnOnce(&Provider) -> Result<T, louis::Error> + Send,
+    ) -> PyResult<T> {
+        let result = match self {
+            Self::SearchPath(search_path) => py.detach(|| with_search_path(search_path)),
+            Self::Provider(provider) => {
+                let result = py.detach(|| with_provider(&provider));
+                if let Some(err) = provider.error.into_inner() {
+                    return Err(err);
+                }
+                result
+            }
+        };
+        result.map_err(to_pyerr)
+    }
+}
+
 /// Which characters stand for the braille cells, such as ASCII braille,
 /// loaded from a liblouis display table (`.dis`). Immutable and safe to share
 /// across threads; one encoding can serve translators in both directions.
@@ -368,14 +441,21 @@ pub struct BrailleEncoding {
 impl BrailleEncoding {
     /// Load the display table `table`, looking it and every `include` up in
     /// `search_path` when given, otherwise in `LOUIS_TABLE_PATH`, as
-    /// `Translator` does.
+    /// `Translator` does. With `provider`, their text comes from its `table`
+    /// method instead.
     #[new]
-    #[pyo3(signature = (table, *, search_path = None))]
-    fn new(py: Python<'_>, table: PathBuf, search_path: Option<Vec<PathBuf>>) -> PyResult<Self> {
-        let search_path = search_path_or_table_path(py, search_path)?;
-        let inner = py
-            .detach(|| louis::BrailleEncoding::with_search_path(&table, search_path))
-            .map_err(to_pyerr)?;
+    #[pyo3(signature = (table, *, search_path = None, provider = None))]
+    fn new(
+        py: Python<'_>,
+        table: PathBuf,
+        search_path: Option<Vec<PathBuf>>,
+        provider: Option<Py<PyAny>>,
+    ) -> PyResult<Self> {
+        let inner = Source::new(py, search_path, provider)?.load(
+            py,
+            |search_path| louis::BrailleEncoding::with_search_path(&table, search_path),
+            |provider| louis::BrailleEncoding::with_provider(&table, provider),
+        )?;
         Ok(Self {
             inner,
             encoder: PyOnceLock::new(),
@@ -454,6 +534,8 @@ impl Translator {
     /// each entry in order and the first existing file wins; nothing is added
     /// to the list, so a table's own directory is searched only when listed
     /// and an absolute table name resolves against any non-empty search path.
+    /// With `provider`, the text of the tables and every `include` comes from
+    /// its `table` method instead.
     /// Braille is read and written in `braille_encoding` when given, otherwise
     /// as Unicode braille.
     #[new]
@@ -462,6 +544,7 @@ impl Translator {
         direction = Direction::FORWARD,
         *,
         search_path = None,
+        provider = None,
         braille_encoding = None,
     ))]
     fn new(
@@ -469,17 +552,22 @@ impl Translator {
         tables: Vec<PathBuf>,
         direction: Direction,
         search_path: Option<Vec<PathBuf>>,
+        provider: Option<Py<PyAny>>,
         braille_encoding: Option<Bound<'_, BrailleEncoding>>,
     ) -> PyResult<Self> {
         let Direction(dir) = direction;
         let encoding = braille_encoding.as_ref().map(|e| &e.get().inner);
-        let search_path = search_path_or_table_path(py, search_path)?;
-        let inner = py
-            .detach(|| {
+        let inner = Source::new(py, search_path, provider)?.load(
+            py,
+            |search_path| {
                 louis::Translator::with_search_path(&tables, dir, search_path)
                     .map(|translator| encoded(translator, encoding))
-            })
-            .map_err(to_pyerr)?;
+            },
+            |provider| {
+                louis::Translator::with_provider(&tables, dir, provider)
+                    .map(|translator| encoded(translator, encoding))
+            },
+        )?;
         Ok(Self { inner })
     }
 
@@ -610,7 +698,52 @@ impl AnyQuery<'_> {
     }
 }
 
-/// The metadata of the tables on a search path, to find tables by.
+/// The metadata of a table, the `#+key: value` and `#-key: value` lines in its
+/// header.
+#[pyclass(frozen, module = "louis_py.metadata")]
+pub struct Table {
+    inner: louis::metadata::Table,
+}
+
+#[pymethods]
+impl Table {
+    /// Read the metadata of `table`, looking it up as `Translator` does. The
+    /// tables it includes are not read.
+    #[new]
+    #[pyo3(signature = (table, *, search_path = None, provider = None))]
+    fn new(
+        py: Python<'_>,
+        table: PathBuf,
+        search_path: Option<Vec<PathBuf>>,
+        provider: Option<Py<PyAny>>,
+    ) -> PyResult<Self> {
+        let inner = Source::new(py, search_path, provider)?.load(
+            py,
+            |search_path| louis::metadata::Table::with_search_path(&table, search_path),
+            |provider| louis::metadata::Table::with_provider(&table, provider),
+        )?;
+        Ok(Self { inner })
+    }
+
+    /// The path to load the table by.
+    #[getter]
+    fn path(&self) -> &Path {
+        self.inner.path()
+    }
+
+    /// The values the table has for `key`, in the order of the file.
+    fn values(&self, key: &str) -> Vec<&str> {
+        self.inner.values(key).collect()
+    }
+
+    /// Whether `Index.find` would find the table by `query`.
+    fn matches(&self, query: AnyQuery<'_>) -> PyResult<bool> {
+        Ok(self.inner.matches(&query.into_query()?))
+    }
+}
+
+/// The metadata of a set of tables, such as those on a search path, to find
+/// tables by.
 #[pyclass(frozen, module = "louis_py.metadata")]
 pub struct Index {
     inner: louis::metadata::Index,
@@ -628,6 +761,28 @@ impl Index {
             .detach(|| louis::metadata::Index::with_search_path(search_path))
             .map_err(to_metadata_pyerr)?;
         Ok(Self { inner })
+    }
+
+    /// Index `tables`, an iterable of `Table`. Tables without a `#+key: value`
+    /// line are left out.
+    #[staticmethod]
+    fn from_tables(tables: &Bound<'_, PyAny>) -> PyResult<Self> {
+        let inner = tables
+            .try_iter()?
+            .map(|table| Ok(table?.cast::<Table>()?.get().inner.clone()))
+            .collect::<PyResult<_>>()?;
+        Ok(Self { inner })
+    }
+
+    /// The tables in the index, in no particular order.
+    #[getter]
+    fn tables(&self) -> Vec<Table> {
+        self.inner
+            .tables()
+            .map(|table| Table {
+                inner: table.clone(),
+            })
+            .collect()
     }
 
     /// The tables that match `query`, best match first.
@@ -664,7 +819,11 @@ fn _louis_py(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.add(class.name()?, class)?;
     }
     let metadata = format!("{package}.metadata");
-    for class in [py.get_type::<Index>(), py.get_type::<Query>()] {
+    for class in [
+        py.get_type::<Index>(),
+        py.get_type::<Query>(),
+        py.get_type::<Table>(),
+    ] {
         class.setattr(intern!(py, "__module__"), &metadata)?;
         m.add(class.name()?, class)?;
     }

@@ -23,6 +23,12 @@ This release is built on louis-rs 0.4.4.
 - Without `search_path=` or `LOUIS_TABLE_PATH`, louis-py looks for tables in
   louis-tables when it is installed. Otherwise it still looks in the current
   directory.
+- `Translator` and `BrailleEncoding` can get tables from an object instead of
+  files, for example to read them from a zip. Pass it as `provider=`. The
+  `TableProvider` protocol describes it.
+- `metadata.Table` reads the metadata of a single table.
+- `Index.from_tables` builds an index of the tables you give it. `Index.tables`
+  lists the tables in an index.
 
 ### Changed
 

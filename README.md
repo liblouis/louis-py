@@ -75,8 +75,36 @@ installed. Nothing else is searched, so a host that manages its own
 table directories lists them all:
 
 ```python
-t = Translator(["en-ueb-g2.ctb"], search_path=[nvda_tables, addon_tables])
+t = Translator(["en-ueb-g2.ctb"], search_path=[my_tables, louis_tables.PATH])
 ```
+
+If your tables are not files in a folder, but in a zip for example, pass
+`provider=` instead of `search_path=`. A provider is an object with a `table`
+method that takes the name of a table and returns its text, or `None` if it
+doesn't have that table. The `louis_tables` module is one itself. This provider
+looks in a folder of your own first and falls back to louis-tables:
+
+```python
+import louis_tables
+
+
+class FolderFirst:
+    def __init__(self, folder):
+        self.folder = folder
+
+    def table(self, name):
+        path = self.folder / name
+        if path.is_file():
+            return path.read_text(encoding="utf-8")
+        return louis_tables.table(name)
+
+
+provider = FolderFirst(my_tables)
+t = Translator(["en-ueb-g2.ctb"], provider=provider)
+```
+
+Includes go through the provider too. If your folder has a table that louis-tables
+also has, every table that includes it gets yours.
 
 Braille is read and written as Unicode braille. To use other characters for
 the cells, such as ASCII braille, load a liblouis display table as a
@@ -105,6 +133,19 @@ match a query, best match first:
 from louis_py.metadata import Index
 
 Index().find("language:de grade:2")  # paths of de-g2.ctb and de-g2-detailed.ctb
+```
+
+`Index.tables` lists the tables in the index, and a `Table` has the metadata of one
+of them. louis-py can't ask a provider which tables it has. To index them, make a
+`Table` for each name yourself:
+
+```python
+from louis_py.metadata import Table
+
+names = {*louis_tables.names(), *(path.name for path in my_tables.iterdir())}
+index = Index.from_tables(Table(name, provider=provider) for name in names)
+for table in index.tables:
+    print(table.path, table.values("display-name"))
 ```
 
 Warnings from louis-rs go to Python's `logging`. For example, louis-rs warns

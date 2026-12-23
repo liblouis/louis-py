@@ -50,9 +50,9 @@ CI (`.github/workflows/python-wheels.yml`) lints and tests. It builds the `abi3`
 
 ## Architecture
 
-- `src/lib.rs` is the whole extension module, `louis_py._louis_py`. It defines the classes (`Translator`, `TranslationResult`, `BrailleEncoding`, `Encoder`, `Index`, `Query`) and the exceptions `LouisError`, `TableParseError` and `TableCompileError`.
-- `python/louis_py/__init__.py` re-exports the extension. It defines the enums (`Direction`, `TranslationMode`, `TableErrorKind`, `CompileErrorKind`), `EmphasisSpan` and the `TableError` dataclass in Python.
-- `python/louis_py/metadata.py` re-exports `Index` and `Query` and defines `MetadataError` and its subclasses.
+- `src/lib.rs` is the whole extension module, `louis_py._louis_py`. It defines the classes (`Translator`, `TranslationResult`, `BrailleEncoding`, `Encoder`, `Index`, `Query`, `Table`) and the exceptions `LouisError`, `TableParseError` and `TableCompileError`.
+- `python/louis_py/__init__.py` re-exports the extension. It defines the enums (`Direction`, `TranslationMode`, `TableErrorKind`, `CompileErrorKind`), `EmphasisSpan`, the `TableProvider` protocol and the `TableError` dataclass in Python.
+- `python/louis_py/metadata.py` re-exports `Index`, `Query` and `Table` and defines `MetadataError` and its subclasses.
 - `python/louis_py/_louis_py.pyi` holds the stubs and the documentation of the Rust classes. Keep it in step with `src/lib.rs`.
 
 ### The Rust and Python boundary
@@ -61,12 +61,13 @@ CI (`.github/workflows/python-wheels.yml`) lints and tests. It builds the `abi3`
 - Rust builds enum members and `TableError`, and raises the metadata errors, by looking them up in the package by name (`kind_member`, `package`).
 - The package is the one the extension was loaded from. `_louis_py` records it from its own module name when it loads (`PACKAGE`), and sets each class's `__module__` to it. A host can then bundle louis-py as a subpackage, such as `host.louis_py`. `tests/test_bundled.py` covers this. Never import `louis_py` by its absolute name, from Rust or inside the package.
 - louis-rs marks its error enums `#[non_exhaustive]`, so a match on them needs a catch-all arm. `clippy::wildcard_enum_match_arm` is denied in `Cargo.toml`, so every known variant must be mapped explicitly. A louis-rs update that adds a variant fails clippy. The catch-all arm returns `unmapped()`, a `NotImplementedError`.
-- Translation and table loading run in `py.detach`, without the GIL.
+- Translation and table loading run in `py.detach`, without the GIL. `Provider` attaches again to call the Python provider and keeps the first exception. `Source::load` raises that exception instead of returning the louis-rs result.
+- Where louis-rs has a `with_search_path` or `with_provider` constructor, louis-py has a `search_path=` or `provider=` keyword argument.
 - `pyo3_log` forwards louis-rs's `log` warnings to Python's `logging`, under the `louis` logger.
 
 ## louis-tables
 
-louis-tables ships the liblouis tables as package data. Its import name is `louis_tables`. `louis_tables.PATH` is the folder that holds the tables.
+louis-tables ships the liblouis tables as package data. Its import name is `louis_tables`. `louis_tables.PATH` is the location of the tables. `names()` and `table(name)` also work from a zip, and make the module a `TableProvider`.
 
 - It is a member of a uv workspace with louis-py as its root. One `uv.lock` and one venv serve both. louis-py's `dev` group installs it editable.
 - Its build backend is hatchling. The build reads the version from the louis-rs entry in `Cargo.lock` and writes it to `_version.py`, which git ignores.
@@ -85,7 +86,7 @@ uv run pytest louis-tables/tests
 
 The pytest git hook runs only `tests`, so it needs no copied tables.
 
-CI (`.github/workflows/louis-tables.yml`) copies the tables from the louis-rs tag of the package's version. It builds the wheel and the sdist, and tests the wheel with louis-py from PyPI. A `v*` tag, which releases louis-py, also uploads louis-tables to PyPI through trusted publishing, in the `pypi` environment. A version that is already on PyPI is skipped.
+CI (`.github/workflows/louis-tables.yml`) copies the tables from the louis-rs tag of the package's version. It builds the wheel and the sdist, and tests the wheel with louis-py from PyPI, so its tests can't use unreleased louis-py API. A `v*` tag, which releases louis-py, also uploads louis-tables to PyPI through trusted publishing, in the `pypi` environment. A version that is already on PyPI is skipped.
 
 ## Changelog
 

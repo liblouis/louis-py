@@ -108,3 +108,139 @@ def test_invalid_query_error_survives_pickling():
     assert type(exc) is InvalidQueryError
     assert str(exc) == str(excinfo.value)
     assert exc.pair == "language:"
+
+
+GERMAN = """\
+#-display-name: German braille
+#+language: de
+#+language: de-CH
+#+grade: 2
+lowercase a 1
+"""
+
+
+class Tables(dict[str, str]):
+    """A provider of the tables in a dict of names to texts."""
+
+    def table(self, name: str) -> str | None:
+        return self.get(name)
+
+
+class Overridden:
+    """A provider that looks in ``folder`` before ``provider``."""
+
+    def __init__(self, folder, provider):
+        self.folder = folder
+        self.provider = provider
+
+    def table(self, name: str) -> str | None:
+        path = self.folder / name
+        if path.is_file():
+            return path.read_text(encoding="utf-8")
+        return self.provider.table(name)
+
+
+def test_table_gives_the_values_of_a_key():
+    from louis_py.metadata import Table
+
+    table = Table("de.ctb", provider=Tables({"de.ctb": GERMAN}))
+    assert table.path == Path("de.ctb")
+    assert table.values("language") == ["de", "de-CH"]
+    assert table.values("Display-Name") == ["German braille"]
+    assert table.values("author") == []
+
+
+def test_table_matches_the_queries_find_takes():
+    from louis_py.metadata import InvalidQueryError, Query, Table
+
+    table = Table("de.ctb", provider=Tables({"de.ctb": GERMAN}))
+    assert table.matches(Query.parse("language:de"))
+    assert table.matches("language:de grade:2")
+    assert table.matches({"grade": "2"})
+    assert table.matches([("language", "de-CH")])
+    assert not table.matches("language:fr")
+    with pytest.raises(InvalidQueryError):
+        table.matches("language=de")
+
+
+def test_table_is_looked_up_on_the_search_path(tables, monkeypatch):
+    from louis_py.metadata import Table
+
+    assert Table("c.utb", search_path=[tables]).values("grade") == ["1"]
+    monkeypatch.setenv("LOUIS_TABLE_PATH", str(tables))
+    assert Table("c.utb").values("grade") == ["1"]
+
+
+def test_missing_table_raises_table_parse_error(tables):
+    from louis_py import TableErrorKind, TableParseError
+    from louis_py.metadata import Table
+
+    with pytest.raises(TableParseError) as excinfo:
+        Table("missing.utb", search_path=[tables])
+    assert excinfo.value.errors[0].kind is TableErrorKind.NOT_FOUND
+    with pytest.raises(TableParseError) as excinfo:
+        Table("missing.utb", provider=Tables())
+    assert excinfo.value.errors[0].kind is TableErrorKind.NOT_FOUND
+
+
+def test_table_passes_on_the_exception_of_the_provider():
+    from louis_py.metadata import Table
+
+    class Broken:
+        def table(self, name: str) -> str | None:
+            raise PermissionError(name)
+
+    with pytest.raises(PermissionError):
+        Table("de.ctb", provider=Broken())
+
+
+def test_index_lists_the_tables_with_matched_metadata():
+    from louis_py.metadata import Index, Table
+
+    provider = Tables(
+        {
+            "de.ctb": GERMAN,
+            "described.cti": "#-display-name: Letters\n",
+            "bare.cti": "lowercase a 1\n",
+        },
+    )
+    index = Index.from_tables(Table(name, provider=provider) for name in provider)
+    assert [table.path for table in index.tables] == [Path("de.ctb")]
+    assert index.tables[0].values("display-name") == ["German braille"]
+
+
+def test_index_on_a_search_path_lists_its_tables(tables):
+    from louis_py.metadata import Index
+
+    paths = {table.path for table in Index(search_path=[tables]).tables}
+    assert paths == {tables / "a.utb", tables / "b.utb", tables / "c.utb"}
+
+
+def test_overridden_tables_win_in_the_index_and_in_translation(tmp_path):
+    from louis_py import Translator
+    from louis_py.metadata import Index, Table
+
+    built_in = Tables(
+        {
+            "de.ctb": "#+language: de\n#+grade: 1\ninclude letters.cti\n",
+            "fr.ctb": "#+language: fr\ninclude letters.cti\n",
+            "letters.cti": "lowercase a 1\n",
+        },
+    )
+    (tmp_path / "de.ctb").write_text(
+        "#+language: de\n#+grade: 2\ninclude letters.cti\nlowercase b 12\n",
+    )
+    (tmp_path / "letters.cti").write_text("lowercase a 2\n")
+    provider = Overridden(tmp_path, built_in)
+
+    names = {*built_in, *(path.name for path in tmp_path.iterdir())}
+    index = Index.from_tables(Table(name, provider=provider) for name in names)
+    assert sorted(table.path for table in index.tables) == [
+        Path("de.ctb"),
+        Path("fr.ctb"),
+    ]
+    assert index.find("language:de grade:1") == []
+    found = index.find("language:de grade:2")
+    assert found == [Path("de.ctb")]
+    assert Translator(found, provider=provider).translate("ab") == "⠂⠃"
+    assert Translator(["fr.ctb"], provider=provider).translate("a") == "⠂"

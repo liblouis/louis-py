@@ -5,7 +5,7 @@ from collections.abc import Iterable, Mapping
 from typing import TypeAlias
 
 from . import LouisError
-from ._louis_py import Index, Query
+from ._louis_py import Index, Query, Table
 
 QueryPairs: TypeAlias = Mapping[str, str] | Iterable[tuple[str, str]]
 """The pairs of a query: a mapping of keys to values, or ``(key, value)``
@@ -34,4 +34,5 @@ __all__ = [
     "MetadataIOError",
     "Query",
     "QueryPairs",
+    "Table",
 ]
