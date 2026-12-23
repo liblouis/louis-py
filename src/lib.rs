@@ -610,8 +610,7 @@ impl AnyQuery<'_> {
     }
 }
 
-/// The `#+key: value` metadata pairs of the tables on a search path, mapped
-/// to the tables that carry them.
+/// The metadata of the tables on a search path, to find tables by.
 #[pyclass(frozen, module = "louis_py.metadata")]
 pub struct Index {
     inner: louis::metadata::Index,
@@ -631,7 +630,7 @@ impl Index {
         Ok(Self { inner })
     }
 
-    /// The tables that carry every pair of `query`, sorted by path.
+    /// The tables that match `query`, best match first.
     fn find(&self, query: AnyQuery<'_>) -> PyResult<Vec<&Path>> {
         Ok(self.inner.find(&query.into_query()?))
     }
