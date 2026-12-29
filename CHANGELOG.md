@@ -27,6 +27,8 @@ Each release names the louis-rs version it is built on.
 
 ## [0.3.0] - 2026-12-23
 
+[louis-py 0.3.0 on PyPI](https://pypi.org/project/louis-py/0.3.0/)
+
 This release is built on louis-rs 0.4.4.
 
 ### Added
@@ -56,6 +58,8 @@ This release is built on louis-rs 0.4.4.
 
 ## [0.2.0] - 2026-12-12
 
+[louis-py 0.2.0 on PyPI](https://pypi.org/project/louis-py/0.2.0/)
+
 This release is built on louis-rs 0.4.3.
 
 ### Added
@@ -81,6 +85,8 @@ This release is built on louis-rs 0.4.3.
   which needs no `emphclass`.
 
 ## [0.1.0] - 2026-11-26
+
+[louis-py 0.1.0 on PyPI](https://pypi.org/project/louis-py/0.1.0/)
 
 This is the first release of louis-py, the Python bindings for the
 [louis-rs](https://github.com/liblouis/louis-rs) braille translator. It is
